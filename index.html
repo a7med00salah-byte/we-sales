@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -44,6 +44,7 @@
 
   <style>
     * { box-sizing: border-box; }
+
     body {
       font-family: 'Cairo', sans-serif;
       background-color: #0F0A19;
@@ -96,17 +97,23 @@
     }
 
     /* Inline Edit Mode (Triple-click WE logo) */
-    body.edit-mode-active [contenteditable="true"] {
-      outline: 1.5px dashed #A855F7 !important;
-      outline-offset: 2px;
+    #weLogoBtn {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    #weLogoBtn:active { transform: scale(0.94); }
+
+    body.edit-mode-active .editable-text[contenteditable="true"] {
+      outline: 2px dashed #A855F7;
       border-radius: 6px;
-      padding: 2px 4px;
+      padding: 1px 4px;
       background: rgba(168, 85, 247, 0.08);
       cursor: text;
-      transition: background 0.15s ease, outline-color 0.15s ease;
     }
-    body.edit-mode-active [contenteditable="true"]:focus {
-      outline: 2px solid #22D3EE !important;
+    body.edit-mode-active .editable-text[contenteditable="true"]:focus {
+      outline: 2px solid #22D3EE;
       background: rgba(34, 211, 238, 0.12);
     }
     #editModeBadge {
@@ -123,18 +130,7 @@
       white-space: nowrap;
       box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
     }
-    body.edit-mode-active #editModeBadge {
-      display: inline-flex;
-    }
-    #weLogoBtn {
-      cursor: pointer;
-      user-select: none;
-      -webkit-user-select: none;
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
-    }
-    #weLogoBtn:active {
-      transform: scale(0.94);
-    }
+    body.edit-mode-active #editModeBadge { display: inline-flex; }
 
     /* Badges & Table Cells */
     .rank-badge {
@@ -149,7 +145,7 @@
       font-size: 11px;
       font-weight: 800;
     }
-    .name-cell { white-space: nowrap !important; min-width: 195px; }
+    .name-cell { white-space: nowrap !important; min-width: 185px; }
     .name-cell-inner { display: flex; align-items: center; justify-content: flex-start; gap: 8px; white-space: nowrap; }
     .badge-top3 { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.55); }
     .badge-top10 { background: rgba(168, 85, 247, 0.20); color: #E9D5FF; border: 1px solid rgba(168, 85, 247, 0.5); }
@@ -167,7 +163,18 @@
       color: #E9D5FF; white-space: nowrap;
     }
 
-    /* Color Picker Popover */
+    /* Smooth touch scroll for tables */
+    .table-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+
+    /* Chart Container Default (Desktop) */
+    .chart-box { position: relative; height: 270px; width: 100%; }
+    .chart-box-tall { position: relative; height: 285px; width: 100%; }
+
+    /* Compact Floating Color Picker Popover */
     #colorPopover {
       position: fixed; z-index: 9999; display: none; width: 224px; padding: 10px 12px;
       background: rgba(20, 12, 34, 0.98); border: 1px solid #A855F7; border-radius: 14px;
@@ -177,7 +184,7 @@
     #colorPopover.open { display: block; }
 
     /* Toast Notification */
-    #toastBox { position: fixed; bottom: 20px; left: 20px; z-index: 10000; display: none; max-width: 400px; }
+    #toastBox { position: fixed; bottom: 20px; left: 20px; right: 20px; margin: 0 auto; z-index: 10000; display: none; max-width: 390px; text-align: center; }
     #toastBox.show { display: block; }
 
     /* Scrollbar */
@@ -186,7 +193,83 @@
     ::-webkit-scrollbar-thumb { background: #32214D; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #7B3F9B; }
 
-    /* A3 Landscape Dark-Mode Print CSS */
+    /* =========================================================================
+       MOBILE RESPONSIVE DESIGN (@media max-width: 768px)
+       ========================================================================= */
+    @media (max-width: 768px) {
+      body { padding: 10px 8px 28px !important; }
+      .dash-card { border-radius: 14px; }
+
+      .dash-header {
+        flex-direction: column !important;
+        align-items: center !important;
+        text-align: center;
+        gap: 12px !important;
+      }
+      .brand-container {
+        flex-direction: column !important;
+        align-items: center !important;
+        text-align: center;
+        gap: 8px !important;
+        width: 100%;
+      }
+      .brand-container h1 { font-size: 16px !important; line-height: 1.45; }
+      #headerSubtitle { font-size: 11px !important; }
+
+      .controls-container {
+        width: 100%;
+        flex-direction: column !important;
+        gap: 8px !important;
+      }
+      .controls-divider { display: none !important; }
+
+      #regionFilters {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: 100%;
+      }
+      #regionFilters .filter-btn {
+        width: 100%;
+        text-align: center;
+        padding: 8px 6px !important;
+        font-size: 11px !important;
+      }
+
+      .actions-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: 100%;
+      }
+      .actions-grid button {
+        width: 100%;
+        justify-content: center;
+        padding: 9px 8px !important;
+        font-size: 11px !important;
+      }
+      .actions-grid .pdf-btn-mobile {
+        grid-column: span 2 / span 2;
+      }
+
+      .kpi-grid { gap: 10px !important; }
+      .kpi-card { padding: 14px !important; }
+      .kpi-card h2 { font-size: 22px !important; }
+
+      .chart-card { padding: 14px !important; }
+      .chart-box, .chart-box-tall { height: 240px !important; }
+      .dbl-hint { display: none; }
+
+      th, td {
+        padding: 6px 8px !important;
+        font-size: 11px !important;
+      }
+      .name-cell { min-width: 155px; }
+    }
+
+    /* =========================================================================
+       A3 LANDSCAPE DARK-MODE PRINT CSS
+       ========================================================================= */
     @media print {
       @page { size: A3 landscape; margin: 6mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -209,8 +292,8 @@
   <div class="max-w-[1660px] mx-auto space-y-5">
 
     <!-- HEADER BAR -->
-    <header class="dash-card p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-      <div class="flex items-center gap-3.5 min-w-0">
+    <header class="dash-card dash-header p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <div class="brand-container flex items-center gap-3.5 min-w-0">
         <!-- Secret Triple-Click WE Logo to Toggle Inline Edit Mode -->
         <div id="weLogoBtn" title="WE"
              class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-black text-xl sm:text-2xl text-white shrink-0"
@@ -218,11 +301,11 @@
           WE
         </div>
         <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
             <h1 data-edit-id="mainTitle" class="editable-text text-lg sm:text-xl lg:text-2xl font-extrabold text-we-text tracking-tight">
               لوحة متابعة الأداء اليومي — الوحدات المتنقلة | WE
             </h1>
-            <span id="editModeBadge" class="no-print">✏️ وضع تعديل العناوين مفعّل — اضغط 3 مرات على WE للحفظ والإغلاق</span>
+            <span id="editModeBadge" class="no-print">✏️ وضع التعديل مفعّل — اضغط 3 مرات على WE للحفظ</span>
           </div>
           <p id="headerSubtitle" data-edit-id="headerSubtitle" class="editable-text text-xs sm:text-sm text-we-muted mt-0.5 font-medium">
             البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21) • 3 إدارات • 34 وحدة فريدة
@@ -230,8 +313,8 @@
         </div>
       </div>
 
-      <!-- Controls -->
-      <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
+      <!-- Controls (NO Share Read-Only Button) -->
+      <div class="controls-container flex flex-wrap items-center gap-2 no-print shrink-0">
         <div id="regionFilters" class="flex flex-wrap items-center gap-1.5">
           <button data-region="ALL" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegAll" class="editable-text">الكل</span></button>
           <button data-region="Greater Cairo" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegGC" class="editable-text">Greater Cairo</span></button>
@@ -239,26 +322,28 @@
           <button data-region="Upper Egypt & Canal" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegUC" class="editable-text">Upper Egypt & Canal</span></button>
         </div>
 
-        <div class="h-6 w-px bg-we-border mx-1 hidden sm:block"></div>
+        <div class="controls-divider h-6 w-px bg-we-border mx-1 hidden sm:block"></div>
 
-        <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-        <button id="btnUploadExcel" type="button"
-                class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
-                style="background: linear-gradient(135deg, #6D28D9 0%, #7B3F9B 100%); border: 1px solid #C4B5FD;">
-          <span>📂</span><span data-edit-id="btnUploadTxt" class="editable-text">رفع شيت إكسيل</span>
-        </button>
+        <div class="actions-grid flex flex-wrap items-center gap-2">
+          <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          <button id="btnUploadExcel" type="button"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
+                  style="background: linear-gradient(135deg, #6D28D9 0%, #7B3F9B 100%); border: 1px solid #C4B5FD;">
+            <span>📂</span><span data-edit-id="btnUploadTxt" class="editable-text">رفع شيت إكسيل</span>
+          </button>
 
-        <button id="btnExportExcel" type="button"
-                class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
-                style="background: linear-gradient(135deg, #059669 0%, #34D399 100%); border: 1px solid #A7F3D0;">
-          <span>📊</span><span data-edit-id="btnExportTxt" class="editable-text">تصدير ملخص Excel</span>
-        </button>
+          <button id="btnExportExcel" type="button"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
+                  style="background: linear-gradient(135deg, #059669 0%, #34D399 100%); border: 1px solid #A7F3D0;">
+            <span>📊</span><span data-edit-id="btnExportTxt" class="editable-text">تصدير ملخص Excel</span>
+          </button>
 
-        <button id="btnDownloadPdf" type="button"
-                class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
-                style="background: linear-gradient(135deg, #B45309 0%, #F59E0B 100%); border: 1px solid #FDE68A;">
-          <span>📄</span><span data-edit-id="btnPdfTxt" class="editable-text">تحميل PDF</span>
-        </button>
+          <button id="btnDownloadPdf" type="button"
+                  class="pdf-btn-mobile px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
+                  style="background: linear-gradient(135deg, #B45309 0%, #F59E0B 100%); border: 1px solid #FDE68A;">
+            <span>📄</span><span data-edit-id="btnPdfTxt" class="editable-text">تحميل PDF</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -319,7 +404,7 @@
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي جزء لتغيير لونه</span>
         </div>
-        <div class="relative h-[270px]"><canvas id="donutVoiceChart"></canvas></div>
+        <div class="chart-box"><canvas id="donutVoiceChart"></canvas></div>
       </div>
 
       <div class="dash-card chart-card p-5 flex flex-col">
@@ -330,7 +415,7 @@
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي جزء لتغيير لونه</span>
         </div>
-        <div class="relative h-[270px]"><canvas id="donutFbbChart"></canvas></div>
+        <div class="chart-box"><canvas id="donutFbbChart"></canvas></div>
       </div>
     </section>
 
@@ -344,8 +429,8 @@
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[255px]"><canvas id="ontVdslChart"></canvas></div>
-        <div class="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-center gap-3 text-xs font-bold">
+        <div class="chart-box"><canvas id="ontVdslChart"></canvas></div>
+        <div class="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-bold">
           <span class="text-we-lightPurple"><span data-edit-id="sumOntLbl" class="editable-text">إجمالي الأجهزة:</span> <strong id="sumOntDevices">1,113</strong></span>
           <span class="opacity-40">|</span>
           <span class="text-we-green"><span data-edit-id="sumVdslLbl" class="editable-text">إجمالي VDSL:</span> <strong id="sumVdsl">275</strong></span>
@@ -364,7 +449,7 @@
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[290px]"><canvas id="fbbVfRegionChart"></canvas></div>
+        <div class="chart-box-tall"><canvas id="fbbVfRegionChart"></canvas></div>
       </div>
     </section>
 
@@ -378,7 +463,7 @@
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[270px]"><canvas id="fbbVfTotalChart"></canvas></div>
+        <div class="chart-box"><canvas id="fbbVfTotalChart"></canvas></div>
       </div>
 
       <div class="dash-card chart-card p-5 flex flex-col">
@@ -389,7 +474,7 @@
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[270px]"><canvas id="collectionBarChart"></canvas></div>
+        <div class="chart-box"><canvas id="collectionBarChart"></canvas></div>
       </div>
     </section>
 
@@ -402,7 +487,7 @@
         </div>
         <span class="dbl-hint color-hint">دبل كليك على الخط لتغيير لونه</span>
       </div>
-      <div class="relative h-[280px]"><canvas id="dailyNetLineChart"></canvas></div>
+      <div class="chart-box-tall"><canvas id="dailyNetLineChart"></canvas></div>
     </section>
 
     <!-- ROW 5: Daily FBB Line Chart -->
@@ -414,11 +499,11 @@
         </div>
         <span class="dbl-hint color-hint">دبل كليك على الخط لتغيير لونه</span>
       </div>
-      <div class="relative h-[280px]"><canvas id="dailyFbbLineChart"></canvas></div>
+      <div class="chart-box-tall"><canvas id="dailyFbbLineChart"></canvas></div>
     </section>
 
     <!-- TABLE 1: UNITS PERFORMANCE -->
-    <section class="dash-card p-5">
+    <section class="dash-card p-4 sm:p-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div>
           <h3 data-edit-id="t1Title" class="editable-text text-sm sm:text-base font-extrabold text-white">بيان أداء جميع الوحدات — مرتبة بالأولوية (FBB + صافي الموبايل)</h3>
@@ -426,8 +511,8 @@
         </div>
         <span id="unitsCountBadge" class="text-xs font-bold px-3 py-1 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/30 w-fit">34 وحدة</span>
       </div>
-      <div class="table-wrapper overflow-x-auto">
-        <table class="w-full text-right border-collapse min-w-[1180px] text-xs sm:text-sm">
+      <div class="table-wrapper">
+        <table class="w-full text-right border-collapse min-w-[1080px] text-xs sm:text-sm">
           <thead>
             <tr class="border-b border-we-border text-we-muted text-xs font-bold bg-white/[0.02]">
               <th data-edit-id="t1h1" class="editable-text py-3 px-2.5">الترتيب</th>
@@ -450,7 +535,7 @@
     </section>
 
     <!-- TABLE 2: EMPLOYEES PERFORMANCE -->
-    <section class="dash-card p-5">
+    <section class="dash-card p-4 sm:p-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
         <div>
           <h3 data-edit-id="t2Title" class="editable-text text-sm sm:text-base font-extrabold text-white">إحصائية أداء الموظفين — مرتبة بالأولوية (FBB + صافي الموبايل)</h3>
@@ -462,8 +547,8 @@
           <span id="empCountBadge" class="text-xs font-bold px-3 py-2 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-400/30 whitespace-nowrap">0 موظف</span>
         </div>
       </div>
-      <div class="table-wrapper overflow-x-auto">
-        <table class="w-full text-right border-collapse min-w-[1180px] text-xs sm:text-sm">
+      <div class="table-wrapper">
+        <table class="w-full text-right border-collapse min-w-[1080px] text-xs sm:text-sm">
           <thead>
             <tr class="border-b border-we-border text-we-muted text-xs font-bold bg-white/[0.02]">
               <th data-edit-id="t2h1" class="editable-text py-3 px-2.5">الترتيب</th>
@@ -490,7 +575,7 @@
     </footer>
   </div>
 
-  <!-- Compact Inline Floating Color Picker Popover -->
+  <!-- Compact Floating Color Picker Popover -->
   <div id="colorPopover" class="no-print" role="dialog" aria-label="اختيار اللون">
     <div class="flex items-center justify-between mb-2">
       <span id="popoverLabel" class="text-[11px] font-extrabold text-white truncate max-w-[170px]">تغيير اللون</span>
@@ -521,7 +606,7 @@
     // 1. CONSTANTS & HELPERS
     // =========================================================================
     const REGIONS = ['Greater Cairo', 'Alexandria & Delta', 'Upper Egypt & Canal'];
-    const STORAGE_KEY_TEXTS = 'we_dashboard_custom_texts_v1';
+    const STORAGE_KEY_TEXTS = 'we_dashboard_custom_texts';
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const toNum = (v) => {
       if (v === null || v === undefined || v === '') return 0;
@@ -564,45 +649,39 @@
     }
 
     // =========================================================================
-    // 2. SECRET TRIPLE-CLICK ON "WE" LOGO — INLINE EDIT MODE & LOCALSTORAGE
+    // 2. SECRET TRIPLE-CLICK ON "WE" LOGO (600ms) — INLINE EDIT MODE
     // =========================================================================
     let isEditMode = false;
     let weClickCount = 0;
     let weClickTimer = null;
 
+    function getSavedTexts() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_TEXTS) || '{}'); } catch { return {}; }
+    }
+
     function saveEditableTexts() {
       const saved = {};
-      document.querySelectorAll('[data-edit-id]').forEach(el => {
+      document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
         saved[el.dataset.editId] = el.textContent.trim();
       });
-      try {
-        localStorage.setItem(STORAGE_KEY_TEXTS, JSON.stringify(saved));
-      } catch (err) {
-        console.warn('Could not save custom texts to localStorage:', err);
-      }
+      try { localStorage.setItem(STORAGE_KEY_TEXTS, JSON.stringify(saved)); } catch (err) { console.warn(err); }
     }
 
     function loadEditableTexts() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_TEXTS);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        document.querySelectorAll('[data-edit-id]').forEach(el => {
-          const key = el.dataset.editId;
-          if (saved[key] !== undefined && saved[key] !== '') {
-            el.textContent = saved[key];
-          }
-        });
-      } catch (err) {
-        console.warn('Could not load custom texts:', err);
-      }
+      const saved = getSavedTexts();
+      document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
+        const key = el.dataset.editId;
+        if (saved[key] !== undefined && saved[key] !== '') {
+          el.textContent = saved[key];
+        }
+      });
     }
 
     function toggleInlineEditMode() {
       isEditMode = !isEditMode;
       document.body.classList.toggle('edit-mode-active', isEditMode);
 
-      document.querySelectorAll('[data-edit-id]').forEach(el => {
+      document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
         if (isEditMode) {
           el.setAttribute('contenteditable', 'true');
           el.setAttribute('spellcheck', 'false');
@@ -619,25 +698,28 @@
       }
     }
 
-    // Save immediately on every input edit while in Edit Mode
     document.addEventListener('input', (e) => {
-      if (isEditMode && e.target && e.target.hasAttribute && e.target.hasAttribute('data-edit-id')) {
+      if (isEditMode && e.target && e.target.classList && e.target.classList.contains('editable-text')) {
         saveEditableTexts();
       }
     });
+    document.addEventListener('blur', (e) => {
+      if (isEditMode && e.target && e.target.classList && e.target.classList.contains('editable-text')) {
+        saveEditableTexts();
+      }
+    }, true);
 
-    // Prevent region/action buttons from firing when editing their text inside edit mode
+    // Prevent buttons from triggering filter/upload while editing their inner text
     document.addEventListener('click', (e) => {
-      if (isEditMode && e.target && e.target.hasAttribute && e.target.hasAttribute('data-edit-id')) {
-        const parentBtn = e.target.closest('button');
-        if (parentBtn) {
+      if (isEditMode && e.target && e.target.classList && e.target.classList.contains('editable-text')) {
+        if (e.target.closest('button')) {
           e.stopPropagation();
           e.preventDefault();
         }
       }
     }, true);
 
-    // Triple-click detection on WE logo within 800ms
+    // Triple-click listener on #weLogoBtn within 600ms
     document.getElementById('weLogoBtn').addEventListener('click', () => {
       weClickCount++;
       if (weClickTimer) clearTimeout(weClickTimer);
@@ -646,11 +728,11 @@
         toggleInlineEditMode();
         return;
       }
-      weClickTimer = setTimeout(() => { weClickCount = 0; }, 800);
+      weClickTimer = setTimeout(() => { weClickCount = 0; }, 600);
     });
 
     // =========================================================================
-    // 3. DEFAULT DATASET (21 DAYS, 34 UNIQUE UNITS ACROSS 3 REGIONS)
+    // 3. DEFAULT EMBEDDED DATASET (21 DAYS, 3 REGIONS, 34 UNIQUE UNITS)
     // =========================================================================
     function buildDefaultRawRows() {
       const dates = [
@@ -931,15 +1013,13 @@
       }, { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 });
 
       const vfPct = totals.fbb ? ((totals.vf / totals.fbb) * 100).toFixed(1) : '0.0';
+      const savedTexts = getSavedTexts();
 
       document.getElementById('kpiCollections').textContent = fmt(totals.collections);
-      // Only overwrite dynamic subtitle if user hasn't manually customized it in localStorage
-      const savedTexts = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_TEXTS) || '{}'); } catch { return {}; } })();
-      if (activeRegion === 'ALL') {
-        document.getElementById('kpiCollectionsSub').textContent = savedTexts.kpi1Sub || 'ج.م • إجمالي تحصيل الإدارات';
-      } else {
-        document.getElementById('kpiCollectionsSub').textContent = `ج.م • ${activeRegion}`;
-      }
+      // STRICT: no percentage and no "القاهرة الكبرى" when ALL
+      document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL'
+        ? (savedTexts.kpi1Sub || 'ج.م • إجمالي تحصيل الإدارات')
+        : `ج.م • ${activeRegion}`;
 
       document.getElementById('kpiNetVoice').textContent = fmt(totals.netVoice);
       document.getElementById('kpiNetVoiceSub').textContent =
@@ -1014,7 +1094,7 @@
     }
 
     // =========================================================================
-    // 6. CHARTS INIT & UPDATE
+    // 6. CHARTS INIT & UPDATE (ALL 8 CHARTS)
     // =========================================================================
     function initCharts() {
       cDonutVoice = new Chart(document.getElementById('donutVoiceChart'), {
