@@ -36,15 +36,14 @@
     };
   </script>
 
-  <!-- Chart.js 4.x CDN -->
+  <!-- Chart.js 4.4.3 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
-  <!-- SheetJS (xlsx) CDN -->
+  <!-- SheetJS (xlsx) 0.18.5 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
-
     body {
       font-family: 'Cairo', sans-serif;
       background-color: #0F0A19;
@@ -72,22 +71,10 @@
     }
 
     /* Top Accent Bars for KPIs */
-    .kpi-purple::before {
-      content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px;
-      background: linear-gradient(90deg, #7B3F9B, #A855F7, #22D3EE);
-    }
-    .kpi-green::before {
-      content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px;
-      background: linear-gradient(90deg, #059669, #34D399, #6EE7B7);
-    }
-    .kpi-cyan::before {
-      content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px;
-      background: linear-gradient(90deg, #0284C7, #22D3EE, #A855F7);
-    }
-    .kpi-gold::before {
-      content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px;
-      background: linear-gradient(90deg, #B45309, #F59E0B, #FDE68A);
-    }
+    .kpi-purple::before { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: linear-gradient(90deg, #7B3F9B, #A855F7, #22D3EE); }
+    .kpi-green::before  { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: linear-gradient(90deg, #059669, #34D399, #6EE7B7); }
+    .kpi-cyan::before   { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: linear-gradient(90deg, #0284C7, #22D3EE, #A855F7); }
+    .kpi-gold::before   { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: linear-gradient(90deg, #B45309, #F59E0B, #FDE68A); }
 
     /* Filter Buttons */
     .filter-btn {
@@ -108,7 +95,48 @@
       box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
     }
 
-    /* Badges & Table Cells - NEVER wrap onto 2 lines */
+    /* Inline Edit Mode (Triple-click WE logo) */
+    body.edit-mode-active [contenteditable="true"] {
+      outline: 1.5px dashed #A855F7 !important;
+      outline-offset: 2px;
+      border-radius: 6px;
+      padding: 2px 4px;
+      background: rgba(168, 85, 247, 0.08);
+      cursor: text;
+      transition: background 0.15s ease, outline-color 0.15s ease;
+    }
+    body.edit-mode-active [contenteditable="true"]:focus {
+      outline: 2px solid #22D3EE !important;
+      background: rgba(34, 211, 238, 0.12);
+    }
+    #editModeBadge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(168, 85, 247, 0.75);
+      color: #F3E8FF;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+    }
+    body.edit-mode-active #editModeBadge {
+      display: inline-flex;
+    }
+    #weLogoBtn {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    #weLogoBtn:active {
+      transform: scale(0.94);
+    }
+
+    /* Badges & Table Cells */
     .rank-badge {
       white-space: nowrap !important;
       flex-shrink: 0;
@@ -121,90 +149,35 @@
       font-size: 11px;
       font-weight: 800;
     }
-    .name-cell {
-      white-space: nowrap !important;
-      min-width: 195px;
-    }
-    .name-cell-inner {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 8px;
-      white-space: nowrap;
-    }
-
-    .badge-top3 {
-      background: rgba(245, 158, 11, 0.18);
-      color: #FCD34D;
-      border: 1px solid rgba(245, 158, 11, 0.55);
-    }
-    .badge-top10 {
-      background: rgba(168, 85, 247, 0.20);
-      color: #E9D5FF;
-      border: 1px solid rgba(168, 85, 247, 0.5);
-    }
-    .row-top3 {
-      border-right: 4px solid #F59E0B !important;
-      background: rgba(245, 158, 11, 0.045);
-    }
-    .row-top10 {
-      border-right: 4px solid #A855F7 !important;
-      background: rgba(123, 63, 155, 0.055);
-    }
-    .row-zero {
-      background: rgba(244, 63, 94, 0.06);
-      opacity: 0.92;
-    }
-
+    .name-cell { white-space: nowrap !important; min-width: 195px; }
+    .name-cell-inner { display: flex; align-items: center; justify-content: flex-start; gap: 8px; white-space: nowrap; }
+    .badge-top3 { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.55); }
+    .badge-top10 { background: rgba(168, 85, 247, 0.20); color: #E9D5FF; border: 1px solid rgba(168, 85, 247, 0.5); }
+    .row-top3 { border-right: 4px solid #F59E0B !important; background: rgba(245, 158, 11, 0.045); }
+    .row-top10 { border-right: 4px solid #A855F7 !important; background: rgba(123, 63, 155, 0.055); }
+    .row-zero { background: rgba(244, 63, 94, 0.06); opacity: 0.92; }
     .multi-region-note {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      margin-top: 4px;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: rgba(245, 158, 11, 0.15);
-      border: 1px solid rgba(245, 158, 11, 0.42);
-      color: #FCD34D;
-      font-size: 10px;
-      font-weight: 700;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px;
+      border-radius: 6px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #FCD34D; font-size: 10px; font-weight: 700; white-space: nowrap;
     }
-
     .dbl-hint {
-      font-size: 10px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(168, 85, 247, 0.3);
-      background: rgba(123, 63, 155, 0.16);
-      color: #E9D5FF;
-      white-space: nowrap;
+      font-size: 10px; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid rgba(168, 85, 247, 0.3); background: rgba(123, 63, 155, 0.16);
+      color: #E9D5FF; white-space: nowrap;
     }
 
-    /* Compact Inline Floating Color Picker Popover */
+    /* Color Picker Popover */
     #colorPopover {
-      position: fixed;
-      z-index: 9999;
-      display: none;
-      width: 224px;
-      padding: 10px 12px;
-      background: rgba(20, 12, 34, 0.98);
-      border: 1px solid #A855F7;
-      border-radius: 14px;
+      position: fixed; z-index: 9999; display: none; width: 224px; padding: 10px 12px;
+      background: rgba(20, 12, 34, 0.98); border: 1px solid #A855F7; border-radius: 14px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 16px rgba(168, 85, 247, 0.3);
       backdrop-filter: blur(8px);
     }
     #colorPopover.open { display: block; }
 
-    /* Toast Notification (No alert()) */
-    #toastBox {
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      z-index: 10000;
-      display: none;
-      max-width: 380px;
-    }
+    /* Toast Notification */
+    #toastBox { position: fixed; bottom: 20px; left: 20px; z-index: 10000; display: none; max-width: 400px; }
     #toastBox.show { display: block; }
 
     /* Scrollbar */
@@ -213,117 +186,57 @@
     ::-webkit-scrollbar-thumb { background: #32214D; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #7B3F9B; }
 
-    /* =========================================================================
-       PERMANENT A3 LANDSCAPE DARK-MODE PRINT CSS
-       ========================================================================= */
+    /* A3 Landscape Dark-Mode Print CSS */
     @media print {
-      @page {
-        size: A3 landscape;
-        margin: 6mm;
-      }
-
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      html, body {
-        background: #0F0A19 !important;
-        color: #F8FAFC !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        zoom: 0.85;
-      }
-
-      .no-print, button, input[type="file"], .search-box, .color-hint, .dbl-hint, #colorPopover {
-        display: none !important;
-      }
-
-      .charts-grid, .kpi-grid {
-        display: grid !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-      .kpi-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      }
-      .charts-grid-2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      }
-
-      .chart-card, .kpi-card, .dash-card {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-        overflow: visible !important;
-        box-shadow: none !important;
-        border: 1px solid #32214D !important;
-      }
-
-      canvas {
-        max-width: 100% !important;
-        height: auto !important;
-        display: block !important;
-        margin: 0 auto !important;
-      }
-
-      .table-wrapper, .overflow-x-auto {
-        overflow: visible !important;
-        width: 100% !important;
-      }
-
-      table {
-        width: 100% !important;
-        min-width: 0 !important;
-        table-layout: auto !important;
-        font-size: 11px !important;
-        border-collapse: collapse !important;
-      }
-
-      th, td {
-        padding: 5px 6px !important;
-        white-space: nowrap !important;
-      }
-
-      tr {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-
-      thead {
-        display: table-header-group !important;
-      }
+      @page { size: A3 landscape; margin: 6mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { background: #0F0A19 !important; color: #F8FAFC !important; width: 100% !important; margin: 0 !important; padding: 0 !important; zoom: 0.85; }
+      .no-print, button, input[type="file"], .search-box, .color-hint, .dbl-hint, #colorPopover, #editModeBadge { display: none !important; }
+      .charts-grid, .kpi-grid { display: grid !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+      .charts-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .chart-card, .kpi-card, .dash-card { break-inside: avoid !important; page-break-inside: avoid !important; overflow: visible !important; box-shadow: none !important; border: 1px solid #32214D !important; }
+      canvas { max-width: 100% !important; height: auto !important; display: block !important; margin: 0 auto !important; }
+      .table-wrapper, .overflow-x-auto { overflow: visible !important; width: 100% !important; }
+      table { width: 100% !important; min-width: 0 !important; table-layout: auto !important; font-size: 11px !important; border-collapse: collapse !important; }
+      th, td { padding: 5px 6px !important; white-space: nowrap !important; }
+      tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+      thead { display: table-header-group !important; }
     }
   </style>
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
-
   <div class="max-w-[1660px] mx-auto space-y-5">
 
     <!-- HEADER BAR -->
     <header class="dash-card p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-black text-xl sm:text-2xl text-white shrink-0"
+      <div class="flex items-center gap-3.5 min-w-0">
+        <!-- Secret Triple-Click WE Logo to Toggle Inline Edit Mode -->
+        <div id="weLogoBtn" title="WE"
+             class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-black text-xl sm:text-2xl text-white shrink-0"
              style="background: linear-gradient(135deg, #5B2182 0%, #7B3F9B 55%, #A855F7 100%); box-shadow: 0 0 18px rgba(168, 85, 247, 0.45); border: 1px solid rgba(233, 213, 255, 0.35);">
           WE
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl lg:text-2xl font-extrabold text-we-text tracking-tight">
-            لوحة متابعة الأداء اليومي — الوحدات المتنقلة | WE
-          </h1>
-          <p id="headerSubtitle" class="text-xs sm:text-sm text-we-muted mt-0.5 font-medium">
-            البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21) • 3 إدارات • 37 وحدة فريدة
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 data-edit-id="mainTitle" class="editable-text text-lg sm:text-xl lg:text-2xl font-extrabold text-we-text tracking-tight">
+              لوحة متابعة الأداء اليومي — الوحدات المتنقلة | WE
+            </h1>
+            <span id="editModeBadge" class="no-print">✏️ وضع تعديل العناوين مفعّل — اضغط 3 مرات على WE للحفظ والإغلاق</span>
+          </div>
+          <p id="headerSubtitle" data-edit-id="headerSubtitle" class="editable-text text-xs sm:text-sm text-we-muted mt-0.5 font-medium">
+            البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21) • 3 إدارات • 34 وحدة فريدة
           </p>
         </div>
       </div>
 
       <!-- Controls -->
-      <div class="flex flex-wrap items-center gap-2 no-print">
+      <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
         <div id="regionFilters" class="flex flex-wrap items-center gap-1.5">
-          <button data-region="ALL" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">الكل</button>
-          <button data-region="Greater Cairo" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">Greater Cairo</button>
-          <button data-region="Alexandria & Delta" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">Alexandria & Delta</button>
-          <button data-region="Upper Egypt & Canal" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">Upper Egypt & Canal</button>
+          <button data-region="ALL" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegAll" class="editable-text">الكل</span></button>
+          <button data-region="Greater Cairo" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegGC" class="editable-text">Greater Cairo</span></button>
+          <button data-region="Alexandria & Delta" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegAD" class="editable-text">Alexandria & Delta</span></button>
+          <button data-region="Upper Egypt & Canal" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegUC" class="editable-text">Upper Egypt & Canal</span></button>
         </div>
 
         <div class="h-6 w-px bg-we-border mx-1 hidden sm:block"></div>
@@ -332,19 +245,19 @@
         <button id="btnUploadExcel" type="button"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
                 style="background: linear-gradient(135deg, #6D28D9 0%, #7B3F9B 100%); border: 1px solid #C4B5FD;">
-          <span>📂</span><span>رفع شيت إكسيل</span>
+          <span>📂</span><span data-edit-id="btnUploadTxt" class="editable-text">رفع شيت إكسيل</span>
         </button>
 
         <button id="btnExportExcel" type="button"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
                 style="background: linear-gradient(135deg, #059669 0%, #34D399 100%); border: 1px solid #A7F3D0;">
-          <span>📊</span><span>تصدير ملخص Excel</span>
+          <span>📊</span><span data-edit-id="btnExportTxt" class="editable-text">تصدير ملخص Excel</span>
         </button>
 
         <button id="btnDownloadPdf" type="button"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer flex items-center gap-1.5 transition hover:opacity-90"
                 style="background: linear-gradient(135deg, #B45309 0%, #F59E0B 100%); border: 1px solid #FDE68A;">
-          <span>📄</span><span>تحميل PDF</span>
+          <span>📄</span><span data-edit-id="btnPdfTxt" class="editable-text">تحميل PDF</span>
         </button>
       </div>
     </header>
@@ -354,99 +267,91 @@
       <div class="dash-card kpi-card kpi-purple p-5 flex flex-col justify-between gap-2">
         <div class="flex items-start justify-between">
           <div>
-            <p class="text-xs sm:text-sm font-semibold text-we-muted">إجمالي التحصيل (Total Collections)</p>
+            <p data-edit-id="kpi1Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي التحصيل (Total Collections)</p>
             <h2 id="kpiCollections" class="text-2xl sm:text-3xl font-black text-white mt-1">9,616,169</h2>
           </div>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-purple-500/20 border border-purple-400/30 text-lg">💰</span>
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-purple-500/20 border border-purple-400/30 text-lg shrink-0">💰</span>
         </div>
-document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL'
-  ? 'ج.م • إجمالي تحصيل الإدارات'
-  : `ج.م • ${activeRegion}`;
+        <p id="kpiCollectionsSub" data-edit-id="kpi1Sub" class="editable-text text-xs font-bold text-we-green pt-2 border-t border-white/5">ج.م • إجمالي تحصيل الإدارات</p>
       </div>
 
       <div class="dash-card kpi-card kpi-green p-5 flex flex-col justify-between gap-2">
         <div class="flex items-start justify-between">
           <div>
-            <p class="text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الصوت (صافي الموبايل)</p>
+            <p data-edit-id="kpi2Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الصوت (صافي الموبايل)</p>
             <h2 id="kpiNetVoice" class="text-2xl sm:text-3xl font-black text-white mt-1">4,160</h2>
           </div>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/20 border border-emerald-400/30 text-lg">📞</span>
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/20 border border-emerald-400/30 text-lg shrink-0">📞</span>
         </div>
-        <p id="kpiNetVoiceSub" class="text-xs font-bold text-we-green pt-2 border-t border-white/5">قبل الخصم: 8,309 • طلبة: 4,020 • تكافل: 129</p>
+        <p id="kpiNetVoiceSub" data-edit-id="kpi2Sub" class="editable-text text-xs font-bold text-we-green pt-2 border-t border-white/5">قبل الخصم: 8,309 • طلبة: 4,020 • تكافل: 129</p>
       </div>
 
       <div class="dash-card kpi-card kpi-cyan p-5 flex flex-col justify-between gap-2">
         <div class="flex items-start justify-between">
           <div>
-            <p class="text-xs sm:text-sm font-semibold text-we-muted">إجمالي الإنترنت (Total FBB)</p>
+            <p data-edit-id="kpi3Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي الإنترنت (Total FBB)</p>
             <h2 id="kpiFbb" class="text-2xl sm:text-3xl font-black text-white mt-1">1,908</h2>
           </div>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-cyan-500/20 border border-cyan-400/30 text-lg">🌐</span>
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-cyan-500/20 border border-cyan-400/30 text-lg shrink-0">🌐</span>
         </div>
-        <p id="kpiFbbSub" class="text-xs font-bold text-we-cyan pt-2 border-t border-white/5">عقود VF: 1,851 بنسبة 97.0%</p>
+        <p id="kpiFbbSub" data-edit-id="kpi3Sub" class="editable-text text-xs font-bold text-we-cyan pt-2 border-t border-white/5">عقود VF: 1,851 بنسبة 97.0%</p>
       </div>
 
       <div class="dash-card kpi-card kpi-gold p-5 flex flex-col justify-between gap-2">
         <div class="flex items-start justify-between">
           <div>
-            <p class="text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الطلبة والتكافل</p>
+            <p data-edit-id="kpi4Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الطلبة والتكافل</p>
             <h2 id="kpiStuTkafol" class="text-2xl sm:text-3xl font-black text-white mt-1">4,149</h2>
           </div>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/20 border border-amber-400/30 text-lg">🎓</span>
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/20 border border-amber-400/30 text-lg shrink-0">🎓</span>
         </div>
-        <p id="kpiStuTkafolSub" class="text-xs font-bold text-we-gold pt-2 border-t border-white/5">الطلبة: 4,020 • التكافل: 129</p>
+        <p id="kpiStuTkafolSub" data-edit-id="kpi4Sub" class="editable-text text-xs font-bold text-we-gold pt-2 border-t border-white/5">الطلبة: 4,020 • التكافل: 129</p>
       </div>
     </section>
 
-    <!-- ROW 1: 2 Doughnut Charts (Voice Share | FBB Share) -->
+    <!-- ROW 1: 2 Doughnut Charts -->
     <section class="charts-grid charts-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">حصة خطوط الصوت حسب المنطقة</h3>
-            <p class="text-[11px] text-we-muted">صافي خطوط الصوت (بدون الطلبة والتكافل)</p>
+            <h3 data-edit-id="c1Title" class="editable-text text-sm sm:text-base font-extrabold text-white">حصة خطوط الصوت حسب المنطقة</h3>
+            <p data-edit-id="c1Sub" class="editable-text text-[11px] text-we-muted">صافي خطوط الصوت (بدون الطلبة والتكافل)</p>
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي جزء لتغيير لونه</span>
         </div>
-        <div class="relative h-[270px]">
-          <canvas id="donutVoiceChart"></canvas>
-        </div>
+        <div class="relative h-[270px]"><canvas id="donutVoiceChart"></canvas></div>
       </div>
 
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">حصة خطوط FBB حسب المنطقة</h3>
-            <p class="text-[11px] text-we-muted">توزيع إجمالي خطوط الإنترنت (Total FBB) حسب الإدارة</p>
+            <h3 data-edit-id="c2Title" class="editable-text text-sm sm:text-base font-extrabold text-white">حصة خطوط FBB حسب المنطقة</h3>
+            <p data-edit-id="c2Sub" class="editable-text text-[11px] text-we-muted">توزيع إجمالي خطوط الإنترنت (Total FBB) حسب الإدارة</p>
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي جزء لتغيير لونه</span>
         </div>
-        <div class="relative h-[270px]">
-          <canvas id="donutFbbChart"></canvas>
-        </div>
+        <div class="relative h-[270px]"><canvas id="donutFbbChart"></canvas></div>
       </div>
     </section>
 
-    <!-- ROW 2: 2 Grouped Bar Charts (Devices ONT vs VDSL | FBB vs VF by Region) -->
+    <!-- ROW 2: 2 Grouped Bar Charts -->
     <section class="charts-grid charts-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">مقارنة إجمالي الأجهزة (ONT + 4G + Air + MIFI) وأجهزة VDSL حسب المناطق</h3>
-            <p class="text-[11px] text-we-muted">الأرقام فوق الأعمدة مع تسمية ONT و VDSL بوضوح داخل كل عمود</p>
+            <h3 data-edit-id="c3Title" class="editable-text text-sm sm:text-base font-extrabold text-white">مقارنة إجمالي الأجهزة (ONT + 4G + Air + MIFI) وأجهزة VDSL حسب المناطق</h3>
+            <p data-edit-id="c3Sub" class="editable-text text-[11px] text-we-muted">الأرقام فوق الأعمدة مع تسمية ONT و VDSL بوضوح داخل كل عمود</p>
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[255px]">
-          <canvas id="ontVdslChart"></canvas>
-        </div>
+        <div class="relative h-[255px]"><canvas id="ontVdslChart"></canvas></div>
         <div class="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-center gap-3 text-xs font-bold">
-          <span class="text-we-lightPurple">إجمالي الأجهزة: <strong id="sumOntDevices">1,113</strong></span>
+          <span class="text-we-lightPurple"><span data-edit-id="sumOntLbl" class="editable-text">إجمالي الأجهزة:</span> <strong id="sumOntDevices">1,113</strong></span>
           <span class="opacity-40">|</span>
-          <span class="text-we-green">إجمالي VDSL: <strong id="sumVdsl">275</strong></span>
+          <span class="text-we-green"><span data-edit-id="sumVdslLbl" class="editable-text">إجمالي VDSL:</span> <strong id="sumVdsl">275</strong></span>
           <span class="opacity-40">|</span>
           <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-we-gold">
-            الإجمالي المجمع: <strong id="sumOntVdsl">1,388 جهاز</strong>
+            <span data-edit-id="sumAllDevLbl" class="editable-text">الإجمالي المجمع:</span> <strong id="sumOntVdsl">1,388 جهاز</strong>
           </span>
         </div>
       </div>
@@ -454,101 +359,89 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">مقارنة إجمالي خطوط FBB و VF حسب الإدارة</h3>
-            <p class="text-[11px] text-we-muted">مقارنة مباشرة لكل إدارة من الإدارات الثلاث</p>
+            <h3 data-edit-id="c4Title" class="editable-text text-sm sm:text-base font-extrabold text-white">مقارنة إجمالي خطوط FBB و VF حسب الإدارة</h3>
+            <p data-edit-id="c4Sub" class="editable-text text-[11px] text-we-muted">مقارنة مباشرة لكل إدارة من الإدارات الثلاث</p>
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[290px]">
-          <canvas id="fbbVfRegionChart"></canvas>
-        </div>
+        <div class="relative h-[290px]"><canvas id="fbbVfRegionChart"></canvas></div>
       </div>
     </section>
 
-    <!-- ROW 3: 2 Equal Halves (Total FBB vs VF | Total Collections by Region) -->
+    <!-- ROW 3: Total FBB vs VF | Collections by Region -->
     <section class="charts-grid charts-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">بيان الإجمالي الكلي للثلاث إدارات معاً (FBB مقابل VF)</h3>
-            <p id="totalFbbVfSub" class="text-[11px] text-we-green font-bold">نسبة التحويل: 97.0%</p>
+            <h3 data-edit-id="c5Title" class="editable-text text-sm sm:text-base font-extrabold text-white">بيان الإجمالي الكلي للثلاث إدارات معاً (FBB مقابل VF)</h3>
+            <p id="totalFbbVfSub" data-edit-id="c5Sub" class="editable-text text-[11px] text-we-green font-bold">نسبة التحويل: 97.0%</p>
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[270px]">
-          <canvas id="fbbVfTotalChart"></canvas>
-        </div>
+        <div class="relative h-[270px]"><canvas id="fbbVfTotalChart"></canvas></div>
       </div>
 
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">إجمالي التحصيل حسب المنطقة</h3>
-            <p class="text-[11px] text-we-muted">الأرقام كاملة بالجنيه المصري بدون قص</p>
+            <h3 data-edit-id="c6Title" class="editable-text text-sm sm:text-base font-extrabold text-white">إجمالي التحصيل حسب المنطقة</h3>
+            <p data-edit-id="c6Sub" class="editable-text text-[11px] text-we-muted">الأرقام كاملة بالجنيه المصري بدون قص</p>
           </div>
           <span class="dbl-hint color-hint">دبل كليك على أي عمود</span>
         </div>
-        <div class="relative h-[270px]">
-          <canvas id="collectionBarChart"></canvas>
-        </div>
+        <div class="relative h-[270px]"><canvas id="collectionBarChart"></canvas></div>
       </div>
     </section>
 
-    <!-- ROW 4: Full Width Line Chart (Daily Net Mobile) -->
+    <!-- ROW 4: Daily Net Mobile Line Chart -->
     <section class="dash-card chart-card p-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-white">اتجاه صافي خطوط الموبايل اليومية</h3>
-          <p id="dailyNetSub" class="text-[11px] text-we-muted">21 نقطة يومية • الإجمالي: 4,160 خط</p>
+          <h3 data-edit-id="c7Title" class="editable-text text-sm sm:text-base font-extrabold text-white">اتجاه صافي خطوط الموبايل اليومية</h3>
+          <p id="dailyNetSub" data-edit-id="c7Sub" class="editable-text text-[11px] text-we-muted">21 نقطة يومية • الإجمالي: 4,160 خط</p>
         </div>
         <span class="dbl-hint color-hint">دبل كليك على الخط لتغيير لونه</span>
       </div>
-      <div class="relative h-[280px]">
-        <canvas id="dailyNetLineChart"></canvas>
-      </div>
+      <div class="relative h-[280px]"><canvas id="dailyNetLineChart"></canvas></div>
     </section>
 
-    <!-- ROW 5: Full Width Line Chart (Daily FBB) -->
+    <!-- ROW 5: Daily FBB Line Chart -->
     <section class="dash-card chart-card p-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-white">اتجاه خطوط FBB اليومية</h3>
-          <p id="dailyFbbSub" class="text-[11px] text-we-muted">21 نقطة يومية • الإجمالي: 1,908 خط</p>
+          <h3 data-edit-id="c8Title" class="editable-text text-sm sm:text-base font-extrabold text-white">اتجاه خطوط FBB اليومية</h3>
+          <p id="dailyFbbSub" data-edit-id="c8Sub" class="editable-text text-[11px] text-we-muted">21 نقطة يومية • الإجمالي: 1,908 خط</p>
         </div>
         <span class="dbl-hint color-hint">دبل كليك على الخط لتغيير لونه</span>
       </div>
-      <div class="relative h-[280px]">
-        <canvas id="dailyFbbLineChart"></canvas>
-      </div>
+      <div class="relative h-[280px]"><canvas id="dailyFbbLineChart"></canvas></div>
     </section>
 
     <!-- TABLE 1: UNITS PERFORMANCE -->
     <section class="dash-card p-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-white">بيان أداء جميع الوحدات — مرتبة بالأولوية (FBB + صافي الموبايل)</h3>
-          <p class="text-[11px] text-we-muted">يتم دمج الوحدات المكررة تحت «الكل» مع ملحوظة الإدارات المتعددة، وتظهر أعلى 10 وحدات مميزة</p>
+          <h3 data-edit-id="t1Title" class="editable-text text-sm sm:text-base font-extrabold text-white">بيان أداء جميع الوحدات — مرتبة بالأولوية (FBB + صافي الموبايل)</h3>
+          <p data-edit-id="t1Sub" class="editable-text text-[11px] text-we-muted">يتم دمج الوحدات المكررة تحت «الكل» مع ملحوظة الإدارات المتعددة، وتظهر أعلى 10 وحدات مميزة</p>
         </div>
-        <span id="unitsCountBadge" class="text-xs font-bold px-3 py-1 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/30 w-fit">
-          37 وحدة
-        </span>
+        <span id="unitsCountBadge" class="text-xs font-bold px-3 py-1 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/30 w-fit">34 وحدة</span>
       </div>
       <div class="table-wrapper overflow-x-auto">
         <table class="w-full text-right border-collapse min-w-[1180px] text-xs sm:text-sm">
           <thead>
             <tr class="border-b border-we-border text-we-muted text-xs font-bold bg-white/[0.02]">
-              <th class="py-3 px-2.5">الترتيب</th>
-              <th class="py-3 px-2.5 name-cell">رقم الوحدة</th>
-              <th class="py-3 px-2.5">الإدارة</th>
-              <th class="py-3 px-2.5 text-we-cyan">الأولوية: FBB + صافي الموبايل</th>
-              <th class="py-3 px-2.5">Tkafol</th>
-              <th class="py-3 px-2.5 text-we-gold">Student Lines</th>
-              <th class="py-3 px-2.5 text-we-green">صافي الموبايل</th>
-              <th class="py-3 px-2.5">Total Mobile</th>
-              <th class="py-3 px-2.5 text-we-lightPurple">Total FBB</th>
-              <th class="py-3 px-2.5 text-we-cyan">VF</th>
-              <th class="py-3 px-2.5">إجمالي الأجهزة</th>
-              <th class="py-3 px-2.5 text-we-gold">إجمالي التحصيل (ج.م)</th>
+              <th data-edit-id="t1h1" class="editable-text py-3 px-2.5">الترتيب</th>
+              <th data-edit-id="t1h2" class="editable-text py-3 px-2.5 name-cell">رقم الوحدة</th>
+              <th data-edit-id="t1h3" class="editable-text py-3 px-2.5">الإدارة</th>
+              <th data-edit-id="t1h4" class="editable-text py-3 px-2.5 text-we-cyan">الأولوية: FBB + صافي الموبايل</th>
+              <th data-edit-id="t1h5" class="editable-text py-3 px-2.5">Tkafol</th>
+              <th data-edit-id="t1h6" class="editable-text py-3 px-2.5 text-we-gold">Student Lines</th>
+              <th data-edit-id="t1h7" class="editable-text py-3 px-2.5 text-we-green">صافي الموبايل</th>
+              <th data-edit-id="t1h8" class="editable-text py-3 px-2.5">Total Mobile</th>
+              <th data-edit-id="t1h9" class="editable-text py-3 px-2.5 text-we-lightPurple">Total FBB</th>
+              <th data-edit-id="t1h10" class="editable-text py-3 px-2.5 text-we-cyan">VF</th>
+              <th data-edit-id="t1h11" class="editable-text py-3 px-2.5">إجمالي الأجهزة</th>
+              <th data-edit-id="t1h12" class="editable-text py-3 px-2.5 text-we-gold">إجمالي التحصيل (ج.م)</th>
             </tr>
           </thead>
           <tbody id="unitsTableBody" class="divide-y divide-white/5"></tbody>
@@ -560,33 +453,31 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     <section class="dash-card p-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-white">إحصائية أداء الموظفين — مرتبة بالأولوية (FBB + صافي الموبايل)</h3>
-          <p class="text-[11px] text-we-muted">الترتيب التنازلي حسب الأولوية، وأي صف باسم «0» أو فارغ يظهر دائماً في أسفل الجدول</p>
+          <h3 data-edit-id="t2Title" class="editable-text text-sm sm:text-base font-extrabold text-white">إحصائية أداء الموظفين — مرتبة بالأولوية (FBB + صافي الموبايل)</h3>
+          <p data-edit-id="t2Sub" class="editable-text text-[11px] text-we-muted">الترتيب التنازلي حسب الأولوية، وأي صف باسم «0» أو فارغ يظهر دائماً في أسفل الجدول</p>
         </div>
         <div class="flex items-center gap-2 no-print search-box">
           <input id="empSearchInput" type="text" placeholder="🔍 ابحث باسم الموظف أو الإدارة..."
                  class="px-3.5 py-2 rounded-xl bg-we-bg border border-we-border text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-we-lightPurple w-full sm:w-64" />
-          <span id="empCountBadge" class="text-xs font-bold px-3 py-2 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-400/30 whitespace-nowrap">
-            0 موظف
-          </span>
+          <span id="empCountBadge" class="text-xs font-bold px-3 py-2 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-400/30 whitespace-nowrap">0 موظف</span>
         </div>
       </div>
       <div class="table-wrapper overflow-x-auto">
         <table class="w-full text-right border-collapse min-w-[1180px] text-xs sm:text-sm">
           <thead>
             <tr class="border-b border-we-border text-we-muted text-xs font-bold bg-white/[0.02]">
-              <th class="py-3 px-2.5">الترتيب</th>
-              <th class="py-3 px-2.5 name-cell">اسم الموظف</th>
-              <th class="py-3 px-2.5">الإدارة</th>
-              <th class="py-3 px-2.5 text-we-cyan">الأولوية: FBB + صافي الموبايل</th>
-              <th class="py-3 px-2.5">Tkafol</th>
-              <th class="py-3 px-2.5 text-we-gold">Student Lines</th>
-              <th class="py-3 px-2.5 text-we-green">صافي الموبايل</th>
-              <th class="py-3 px-2.5">Total Mobile</th>
-              <th class="py-3 px-2.5 text-we-lightPurple">Total FBB</th>
-              <th class="py-3 px-2.5 text-we-cyan">VF</th>
-              <th class="py-3 px-2.5">إجمالي الأجهزة</th>
-              <th class="py-3 px-2.5 text-we-gold">إجمالي التحصيل (ج.م)</th>
+              <th data-edit-id="t2h1" class="editable-text py-3 px-2.5">الترتيب</th>
+              <th data-edit-id="t2h2" class="editable-text py-3 px-2.5 name-cell">اسم الموظف</th>
+              <th data-edit-id="t2h3" class="editable-text py-3 px-2.5">الإدارة</th>
+              <th data-edit-id="t2h4" class="editable-text py-3 px-2.5 text-we-cyan">الأولوية: FBB + صافي الموبايل</th>
+              <th data-edit-id="t2h5" class="editable-text py-3 px-2.5">Tkafol</th>
+              <th data-edit-id="t2h6" class="editable-text py-3 px-2.5 text-we-gold">Student Lines</th>
+              <th data-edit-id="t2h7" class="editable-text py-3 px-2.5 text-we-green">صافي الموبايل</th>
+              <th data-edit-id="t2h8" class="editable-text py-3 px-2.5">Total Mobile</th>
+              <th data-edit-id="t2h9" class="editable-text py-3 px-2.5 text-we-lightPurple">Total FBB</th>
+              <th data-edit-id="t2h10" class="editable-text py-3 px-2.5 text-we-cyan">VF</th>
+              <th data-edit-id="t2h11" class="editable-text py-3 px-2.5">إجمالي الأجهزة</th>
+              <th data-edit-id="t2h12" class="editable-text py-3 px-2.5 text-we-gold">إجمالي التحصيل (ج.م)</th>
             </tr>
           </thead>
           <tbody id="empTableBody" class="divide-y divide-white/5"></tbody>
@@ -594,7 +485,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       </div>
     </section>
 
-    <footer class="text-center text-xs text-we-muted py-2">
+    <footer data-edit-id="footerTxt" class="editable-text text-center text-xs text-we-muted py-2">
       WE Mobile Units • لوحة متابعة الأداء اليومي — الوحدات المتنقلة | تعمل أوفلاين بالكامل
     </footer>
   </div>
@@ -622,7 +513,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     </div>
   </div>
 
-  <!-- Toast Box -->
+  <!-- Toast Notification -->
   <div id="toastBox" class="dash-card px-4 py-3 text-xs sm:text-sm font-bold text-white border border-we-green/50 no-print"></div>
 
   <script>
@@ -630,36 +521,136 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     // 1. CONSTANTS & HELPERS
     // =========================================================================
     const REGIONS = ['Greater Cairo', 'Alexandria & Delta', 'Upper Egypt & Canal'];
+    const STORAGE_KEY_TEXTS = 'we_dashboard_custom_texts_v1';
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const toNum = (v) => {
       if (v === null || v === undefined || v === '') return 0;
       const num = parseFloat(String(v).replace(/,/g, '').trim());
       return isNaN(num) ? 0 : num;
     };
-
-    // Total Devices Formula: ONT + WE air (4G) + WE air + MIFI
     const calcTotalDevices = (r) => toNum(r.ont) + toNum(r.weAir4g) + toNum(r.weAir) + toNum(r.mifi);
 
+    let toastTimer = null;
     function showToast(msg, isError = false) {
       const box = document.getElementById('toastBox');
+      if (!box) return;
       box.textContent = msg;
-      box.style.borderColor = isError ? '#F43F5E' : '#34D399';
-      box.classList.add('show');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => box.classList.remove('show'), 4000);
+      box.className = `dash-card px-4 py-3 text-xs sm:text-sm font-bold text-white no-print show ${
+        isError ? 'border border-rose-500/70' : 'border border-we-green/60'
+      }`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 3600);
     }
 
     function normalizeRegion(raw) {
       const s = String(raw || '').trim().toLowerCase();
-      if (!s) return '';
-      if (s.includes('cairo') || s.includes('قاهرة') || s.includes('giza')) return 'Greater Cairo';
-      if (s.includes('alex') || s.includes('delta') || s.includes('اسكندري') || s.includes('إسكندري') || s.includes('دلتا')) return 'Alexandria & Delta';
+      if (s.includes('cairo') || s.includes('قاهرة') || s.includes('جيزة') || s.includes('greater')) return 'Greater Cairo';
+      if (s.includes('alex') || s.includes('delta') || s.includes('إسكندرية') || s.includes('اسكندرية') || s.includes('دلتا')) return 'Alexandria & Delta';
       if (s.includes('upper') || s.includes('canal') || s.includes('صعيد') || s.includes('قناة')) return 'Upper Egypt & Canal';
-      return String(raw).trim();
+      return String(raw || '').trim() || 'Greater Cairo';
+    }
+
+    function formatExcelDate(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (val instanceof Date && !isNaN(val.getTime())) return val.toISOString().slice(0, 10);
+      if (typeof val === 'number' && isFinite(val)) {
+        const dt = new Date(Math.floor(val - 25569) * 86400 * 1000);
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      const str = String(val).trim();
+      const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      return str;
     }
 
     // =========================================================================
-    // 2. DEFAULT DATASET (37 UNIQUE UNITS, EXACT KPIs, 21 DAYS)
+    // 2. SECRET TRIPLE-CLICK ON "WE" LOGO — INLINE EDIT MODE & LOCALSTORAGE
+    // =========================================================================
+    let isEditMode = false;
+    let weClickCount = 0;
+    let weClickTimer = null;
+
+    function saveEditableTexts() {
+      const saved = {};
+      document.querySelectorAll('[data-edit-id]').forEach(el => {
+        saved[el.dataset.editId] = el.textContent.trim();
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY_TEXTS, JSON.stringify(saved));
+      } catch (err) {
+        console.warn('Could not save custom texts to localStorage:', err);
+      }
+    }
+
+    function loadEditableTexts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TEXTS);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        document.querySelectorAll('[data-edit-id]').forEach(el => {
+          const key = el.dataset.editId;
+          if (saved[key] !== undefined && saved[key] !== '') {
+            el.textContent = saved[key];
+          }
+        });
+      } catch (err) {
+        console.warn('Could not load custom texts:', err);
+      }
+    }
+
+    function toggleInlineEditMode() {
+      isEditMode = !isEditMode;
+      document.body.classList.toggle('edit-mode-active', isEditMode);
+
+      document.querySelectorAll('[data-edit-id]').forEach(el => {
+        if (isEditMode) {
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+        } else {
+          el.removeAttribute('contenteditable');
+        }
+      });
+
+      if (isEditMode) {
+        showToast('✏️ وضع تعديل العناوين مفعّل — اضغط على أي عنوان لتعديله');
+      } else {
+        saveEditableTexts();
+        showToast('تم حفظ التعديلات وإغلاق وضع التعديل ✓');
+      }
+    }
+
+    // Save immediately on every input edit while in Edit Mode
+    document.addEventListener('input', (e) => {
+      if (isEditMode && e.target && e.target.hasAttribute && e.target.hasAttribute('data-edit-id')) {
+        saveEditableTexts();
+      }
+    });
+
+    // Prevent region/action buttons from firing when editing their text inside edit mode
+    document.addEventListener('click', (e) => {
+      if (isEditMode && e.target && e.target.hasAttribute && e.target.hasAttribute('data-edit-id')) {
+        const parentBtn = e.target.closest('button');
+        if (parentBtn) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }
+    }, true);
+
+    // Triple-click detection on WE logo within 800ms
+    document.getElementById('weLogoBtn').addEventListener('click', () => {
+      weClickCount++;
+      if (weClickTimer) clearTimeout(weClickTimer);
+      if (weClickCount >= 3) {
+        weClickCount = 0;
+        toggleInlineEditMode();
+        return;
+      }
+      weClickTimer = setTimeout(() => { weClickCount = 0; }, 800);
+    });
+
+    // =========================================================================
+    // 3. DEFAULT DATASET (21 DAYS, 34 UNIQUE UNITS ACROSS 3 REGIONS)
     // =========================================================================
     function buildDefaultRawRows() {
       const dates = [
@@ -667,24 +658,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         '2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12','2026-12-13','2026-12-14',
         '2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20','2026-12-21'
       ];
-      // Exact sums: Net Mobile = 4,160 | FBB = 1,908
-      const dailyNetTargets = [195,212,238,142,188,205,214,196,225,174,168,185,208,248,216,178,192,165,204,210,197];
-      const dailyFbbTargets = [88,92,105,74,85,96,99,87,102,81,79,84,95,112,98,82,91,78,94,96,90];
+      const dailyNetTargets = [195,212,230,162,200,211,196,229,174,168,205,188,240,216,178,192,165,205,210,216,197];
+      const dailyFbbTargets = [90,94,98,78,92,95,88,102,82,80,94,89,108,98,85,91,81,93,95,97,76];
+      window.__defaultDailySeries = { labels: dates, netValues: dailyNetTargets, fbbValues: dailyFbbTargets };
 
       const unitsSpec = [
-        // Alexandria & Delta (Net=1429, FBB=685, VF=654, Devices=387, VDSL=159, Coll=1,774,392)
-        { u:'487',  r:'Alexandria & Delta', a:'محمد أحمد بدر محمد جعفر',      net:298, stu:14,  tk:1,  fbb:144, vf:144, ont:133, air4g:2, air:1, mifi:1, vdsl:42, coll:109990 },
-        { u:'2348', r:'Alexandria & Delta', a:'أحمد مصطفى حامد الشحات',       net:255, stu:132, tk:0,  fbb:127, vf:127, ont:90,  air4g:0, air:0, mifi:0, vdsl:31, coll:461929 },
-        { u:'597',  r:'Alexandria & Delta', a:'حسام يوسف حسن عيسى',           net:210, stu:310, tk:10, fbb:95,  vf:86,  ont:50,  air4g:0, air:0, mifi:0, vdsl:24, coll:175320 },
-        { u:'231',  r:'Alexandria & Delta', a:'هادي أحمد علي عبده',           net:182, stu:280, tk:4,  fbb:82,  vf:76,  ont:36,  air4g:0, air:0, mifi:0, vdsl:20, coll:145600 },
-        { u:'832',  r:'Alexandria & Delta', a:'حسن فهيم حسن حسين',            net:164, stu:210, tk:3,  fbb:74,  vf:70,  ont:28,  air4g:0, air:0, mifi:0, vdsl:16, coll:137214 },
-        { u:'181',  r:'Alexandria & Delta', a:'مصطفى بدري حامد عوض الله',     net:120, stu:140, tk:2,  fbb:60,  vf:55,  ont:18,  air4g:0, air:0, mifi:0, vdsl:10, coll:198500 },
-        { u:'542',  r:'Alexandria & Delta', a:'سعيد جاد الله رضوان العتيبي',  net:78,  stu:95,  tk:2,  fbb:42,  vf:40,  ont:12,  air4g:0, air:0, mifi:0, vdsl:7,  coll:178956 },
-        { u:'183',  r:'Alexandria & Delta', a:'كريم ناصر عبدالرحيم',          net:52,  stu:65,  tk:1,  fbb:28,  vf:26,  ont:7,   air4g:0, air:0, mifi:0, vdsl:4,  coll:132450 },
-        { u:'652',  r:'Alexandria & Delta', a:'أحمد عبد العزيز أمين الجزار',  net:36,  stu:44,  tk:1,  fbb:18,  vf:16,  ont:5,   air4g:0, air:0, mifi:0, vdsl:3,  coll:115433 },
-        { u:'712',  r:'Alexandria & Delta', a:'خالد جمعة عثمان رمضان',        net:34,  stu:30,  tk:0,  fbb:15,  vf:14,  ont:4,   air4g:0, air:0, mifi:0, vdsl:2,  coll:119000 },
-
-        // Greater Cairo (Net=1676, FBB=853, VF=828, Devices=435, VDSL=86, Coll=7,218,780)
+        // Greater Cairo (15 rows)
         { u:'976',  r:'Greater Cairo', a:'وسام محمود حسن رضوان يوسف', net:302, stu:306, tk:5, fbb:18,  vf:16,  ont:1,  air4g:0, air:0, mifi:0, vdsl:0,  coll:52206   },
         { u:'2319', r:'Greater Cairo', a:'حسين محمود محمد أبو بكر',   net:201, stu:23,  tk:0, fbb:76,  vf:68,  ont:45, air4g:4, air:3, mifi:3, vdsl:12, coll:645270  },
         { u:'2318', r:'Greater Cairo', a:'مدحت رضوان علي الصبور',     net:185, stu:90,  tk:2, fbb:115, vf:112, ont:60, air4g:5, air:4, mifi:3, vdsl:14, coll:788212  },
@@ -700,8 +679,15 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         { u:'2356', r:'Greater Cairo', a:'مجدي صلاح عبد المنعم',      net:36,  stu:10,  tk:0, fbb:24,  vf:23,  ont:12, air4g:0, air:0, mifi:0, vdsl:2,  coll:268450  },
         { u:'825',  r:'Greater Cairo', a:'كريم محمد فؤاد',            net:28,  stu:8,   tk:0, fbb:14,  vf:14,  ont:10, air4g:0, air:0, mifi:0, vdsl:2,  coll:142620  },
         { u:'FTTH', r:'Greater Cairo', a:'0',                         net:18,  stu:4,   tk:0, fbb:10,  vf:10,  ont:11, air4g:0, air:0, mifi:0, vdsl:1,  coll:1432016 },
-
-        // Upper Egypt & Canal (Net=1055, FBB=370, VF=369, Devices=291, VDSL=30, Coll=622,997)
+        // Alexandria & Delta (7 rows)
+        { u:'487',  r:'Alexandria & Delta', a:'محمد أحمد بدر محمد جعفر',  net:298, stu:14,  tk:1,  fbb:144, vf:144, ont:110, air4g:12, air:9, mifi:6, vdsl:28, coll:109990 },
+        { u:'2348', r:'Alexandria & Delta', a:'أحمد مصطفى حامد الشحات',   net:255, stu:132, tk:0,  fbb:127, vf:127, ont:72,  air4g:8,  air:6, mifi:4, vdsl:25, coll:461929 },
+        { u:'597',  r:'Alexandria & Delta', a:'هادي أحمد علي عبده',        net:140, stu:364, tk:13, fbb:98,  vf:79,  ont:11,  air4g:1,  air:1, mifi:0, vdsl:22, coll:175320 },
+        { u:'231',  r:'Alexandria & Delta', a:'سعيد جاد الله المليجي',     net:155, stu:367, tk:1,  fbb:69,  vf:62,  ont:50,  air4g:3,  air:2, mifi:1, vdsl:18, coll:93636  },
+        { u:'832',  r:'Alexandria & Delta', a:'محمود أسامة الخضري',       net:95,  stu:312, tk:7,  fbb:86,  vf:86,  ont:14,  air4g:1,  air:1, mifi:0, vdsl:16, coll:137214 },
+        { u:'2316', r:'Alexandria & Delta', a:'مسعود أنيس خليفة',         net:110, stu:148, tk:2,  fbb:36,  vf:36,  ont:16,  air4g:1,  air:1, mifi:0, vdsl:14, coll:251946 },
+        { u:'768',  r:'Alexandria & Delta', a:'أحمد محمد عزت رزق',        net:134, stu:76,  tk:3,  fbb:9,   vf:8,   ont:1,   air4g:0,  air:0, mifi:0, vdsl:12, coll:70719  },
+        // Upper Egypt & Canal (12 rows)
         { u:'469',  r:'Upper Egypt & Canal', a:'أيمن حسام أبو بكر حامد', net:213, stu:12,  tk:1,  fbb:91, vf:91, ont:74, air4g:2, air:1, mifi:1, vdsl:8, coll:134535 },
         { u:'1894', r:'Upper Egypt & Canal', a:'حسين محمود محمد حسن',    net:165, stu:210, tk:12, fbb:68, vf:68, ont:52, air4g:0, air:0, mifi:0, vdsl:5, coll:100003 },
         { u:'251',  r:'Upper Egypt & Canal', a:'محمد حسن علي سليمان',    net:145, stu:530, tk:18, fbb:22, vf:22, ont:28, air4g:0, air:0, mifi:0, vdsl:3, coll:50694  },
@@ -715,12 +701,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         { u:'813',  r:'Upper Egypt & Canal', a:'إسلام علي عبد الفتاح',   net:28,  stu:25,  tk:1,  fbb:6,  vf:6,  ont:5,  air4g:0, air:0, mifi:0, vdsl:1, coll:26515  },
         { u:'596',  r:'Upper Egypt & Canal', a:'مصطفى عبد العاطي',       net:20,  stu:2,   tk:0,  fbb:4,  vf:4,  ont:4,  air4g:0, air:0, mifi:0, vdsl:0, coll:25720  }
       ];
-
-      window.__defaultDailySeries = {
-        labels: dates,
-        netValues: dailyNetTargets,
-        fbbValues: dailyFbbTargets
-      };
 
       return unitsSpec.map((s, i) => ({
         date: dates[i % dates.length],
@@ -741,14 +721,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       }));
     }
 
-    // State
     let rawRows = buildDefaultRawRows();
     let isUploadedData = false;
     let activeRegion = 'ALL';
     let empSearchQuery = '';
     let loadedSourceInfo = 'البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21)';
 
-    // Per-element color override store (persists across filters)
     const chartColors = {
       donutVoice: ['#7B3F9B', '#34D399', '#A855F7'],
       donutFbb: ['#22D3EE', '#7B3F9B', '#F59E0B'],
@@ -763,7 +741,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       lineFbb: '#22D3EE'
     };
 
-    // Chart instances
     let cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine;
 
     Chart.defaults.font.family = "'Cairo', sans-serif";
@@ -776,7 +753,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     Chart.defaults.plugins.tooltip.rtl = true;
 
     // =========================================================================
-    // 3. CUSTOM CHART.JS PLUGINS (PERMANENT LABELS ON EVERY ELEMENT)
+    // 4. CUSTOM CHART.JS PLUGINS
     // =========================================================================
     const doughnutLabelPlugin = {
       id: 'doughnutLabelPlugin',
@@ -812,7 +789,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
             const val = ds.data[idx];
             if (val === null || val === undefined) return;
-            // Value permanently above every bar
             ctx.save();
             ctx.fillStyle = '#FFFFFF';
             ctx.font = "800 12px 'Cairo', sans-serif";
@@ -821,7 +797,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
             ctx.fillText(fmt(val), bar.x, bar.y - 4);
             ctx.restore();
 
-            // Inside-bar label (always shown clearly on every VDSL, ONT, FBB, VF bar)
             const label = insideTexts[di];
             const barH = Math.abs(bar.base - bar.y);
             if (label && barH >= 14) {
@@ -844,13 +819,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         const { ctx } = chart;
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
-            const val = ds.data[idx];
             ctx.save();
             ctx.fillStyle = '#F8FAFC';
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${fmt(val)} ج.م`, bar.x + 8, bar.y);
+            ctx.fillText(`${fmt(ds.data[idx])} ج.م`, bar.x + 8, bar.y);
             ctx.restore();
           });
         });
@@ -863,13 +837,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         const { ctx } = chart;
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((pt, idx) => {
-            const val = ds.data[idx];
             ctx.save();
             ctx.fillStyle = '#FDE68A';
             ctx.font = "800 11px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
-            ctx.fillText(fmt(val), pt.x, pt.y - 8);
+            ctx.fillText(fmt(ds.data[idx]), pt.x, pt.y - 8);
             ctx.restore();
           });
         });
@@ -877,7 +850,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     };
 
     // =========================================================================
-    // 4. AGGREGATION & SMART FILTERING
+    // 5. AGGREGATION & RENDERING
     // =========================================================================
     function getFilteredRawRows() {
       return activeRegion === 'ALL' ? rawRows : rawRows.filter(r => r.region === activeRegion);
@@ -889,9 +862,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         map[reg] = { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 };
       });
       rows.forEach(r => {
-        if (!map[r.region]) {
-          map[r.region] = { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 };
-        }
+        if (!map[r.region]) map[r.region] = { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 };
         const m = map[r.region];
         m.collections += r.collections;
         m.totalMobile += r.totalMobile;
@@ -912,10 +883,8 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         const key = String(r[keyField] ?? '').trim() || '0';
         if (!map[key]) {
           map[key] = {
-            name: key,
-            regions: new Set(),
-            tkafol: 0, students: 0, totalMobile: 0, totalFbb: 0, vf: 0,
-            vdsl: 0, devices: 0, collections: 0
+            name: key, regions: new Set(),
+            tkafol:0, students:0, totalMobile:0, totalFbb:0, vf:0, vdsl:0, devices:0, collections:0
           };
         }
         const g = map[key];
@@ -935,9 +904,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         const priority = g.totalFbb + netMobile;
         const regionArr = Array.from(g.regions);
         return {
-          ...g,
-          netMobile,
-          priority,
+          ...g, netMobile, priority,
           regionsList: regionArr,
           regionLabel: regionArr.join(' + ') || '-',
           isZero: g.name === '0' || g.name === '' || g.name.toLowerCase() === 'ftth'
@@ -953,35 +920,26 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       return list;
     }
 
-    // =========================================================================
-    // 5. RENDER DASHBOARD
-    // =========================================================================
     function renderDashboard() {
       const filteredRows = getFilteredRawRows();
       const regMap = aggregateByRegion(filteredRows);
       const totals = Object.values(regMap).reduce((acc, m) => {
-        acc.collections += m.collections;
-        acc.totalMobile += m.totalMobile;
-        acc.students += m.students;
-        acc.tkafol += m.tkafol;
-        acc.netVoice += m.netVoice;
-        acc.fbb += m.fbb;
-        acc.vf += m.vf;
-        acc.vdsl += m.vdsl;
-        acc.devices += m.devices;
+        acc.collections += m.collections; acc.totalMobile += m.totalMobile; acc.students += m.students;
+        acc.tkafol += m.tkafol; acc.netVoice += m.netVoice; acc.fbb += m.fbb; acc.vf += m.vf;
+        acc.vdsl += m.vdsl; acc.devices += m.devices;
         return acc;
       }, { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 });
 
-      const allRegMap = aggregateByRegion(rawRows);
-      const grandColl = Object.values(allRegMap).reduce((s, m) => s + m.collections, 0) || 1;
-      const gcShare = ((allRegMap['Greater Cairo'].collections / grandColl) * 100).toFixed(1);
-      const curShare = ((totals.collections / grandColl) * 100).toFixed(1);
       const vfPct = totals.fbb ? ((totals.vf / totals.fbb) * 100).toFixed(1) : '0.0';
 
       document.getElementById('kpiCollections').textContent = fmt(totals.collections);
-      document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL'
-        ? `ج.م • القاهرة الكبرى ${gcShare}%`
-        : `ج.م • حصة الإدارة: ${curShare}% من الإجمالي`;
+      // Only overwrite dynamic subtitle if user hasn't manually customized it in localStorage
+      const savedTexts = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_TEXTS) || '{}'); } catch { return {}; } })();
+      if (activeRegion === 'ALL') {
+        document.getElementById('kpiCollectionsSub').textContent = savedTexts.kpi1Sub || 'ج.م • إجمالي تحصيل الإدارات';
+      } else {
+        document.getElementById('kpiCollectionsSub').textContent = `ج.م • ${activeRegion}`;
+      }
 
       document.getElementById('kpiNetVoice').textContent = fmt(totals.netVoice);
       document.getElementById('kpiNetVoiceSub').textContent =
@@ -998,14 +956,15 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       document.getElementById('sumOntVdsl').textContent = `${fmt(totals.devices + totals.vdsl)} جهاز`;
       document.getElementById('totalFbbVfSub').textContent = `نسبة التحويل: ${vfPct}%`;
 
-      const unitsAll = aggregateByKey(rawRows, 'unit');
-      document.getElementById('headerSubtitle').textContent =
-        `${loadedSourceInfo} • ${REGIONS.length} إدارات • ${unitsAll.length} وحدة فريدة`;
+      const uniqueUnitsCount = aggregateByKey(rawRows, 'unit').length;
+      if (!savedTexts.headerSubtitle || isUploadedData) {
+        document.getElementById('headerSubtitle').textContent =
+          `${loadedSourceInfo} • ${REGIONS.length} إدارات • ${uniqueUnitsCount} وحدة فريدة`;
+      }
 
       const unitsList = aggregateByKey(filteredRows, 'unit');
       const empList = aggregateByKey(filteredRows, 'agent');
       renderTable('unitsTableBody', unitsList, 'unitsCountBadge', 'وحدة', true);
-
       const q = empSearchQuery.trim().toLowerCase();
       const empFiltered = q
         ? empList.filter(e => e.name.toLowerCase().includes(q) || e.regionLabel.toLowerCase().includes(q))
@@ -1018,19 +977,16 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     function renderTable(tbodyId, list, badgeId, unitWord, isUnitTable) {
       const tbody = document.getElementById(tbodyId);
       document.getElementById(badgeId).textContent = `${list.length} ${unitWord}`;
-
       tbody.innerHTML = list.map((item, idx) => {
         const rank = item.isZero ? '—' : idx + 1;
-        let rowCls = 'hover:bg-purple-500/[0.08] transition-colors';
-        let badgeHtml = '';
+        let rowCls = 'hover:bg-purple-500/[0.08] transition-colors', badgeHtml = '';
         if (item.isZero) rowCls += ' row-zero';
         else if (idx < 3) { rowCls += ' row-top3'; badgeHtml = `<span class="rank-badge badge-top3">Top 3 ★</span>`; }
         else if (idx < 10) { rowCls += ' row-top10'; badgeHtml = `<span class="rank-badge badge-top10">Top 10</span>`; }
 
         const displayName = isUnitTable ? `وحدة ${item.name}` : item.name;
         const multiNote = (activeRegion === 'ALL' && item.regionsList.length > 1)
-          ? `<div class="multi-region-note">ملحوظة: عملت في إدارتين (${item.regionsList.join(' + ')})</div>`
-          : '';
+          ? `<div class="multi-region-note">ملحوظة: عملت في إدارتين (${item.regionsList.join(' + ')})</div>` : '';
 
         const regStyle = item.regionLabel === 'Greater Cairo'
           ? 'bg-purple-500/15 text-purple-200 border-purple-400/30'
@@ -1041,16 +997,8 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         return `
           <tr class="${rowCls}">
             <td class="py-2.5 px-2.5 font-extrabold text-we-muted">${rank}</td>
-            <td class="py-2.5 px-2.5 name-cell font-extrabold text-white">
-              <div class="name-cell-inner">
-                <span>${displayName}</span>
-                ${badgeHtml}
-              </div>
-            </td>
-            <td class="py-2.5 px-2.5">
-              <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${regStyle}">${item.regionLabel}</span>
-              ${multiNote}
-            </td>
+            <td class="py-2.5 px-2.5 name-cell font-extrabold text-white"><div class="name-cell-inner"><span>${displayName}</span>${badgeHtml}</div></td>
+            <td class="py-2.5 px-2.5"><span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${regStyle}">${item.regionLabel}</span>${multiNote}</td>
             <td class="py-2.5 px-2.5 font-black text-we-cyan">${fmt(item.priority)}</td>
             <td class="py-2.5 px-2.5 font-bold text-slate-300">${fmt(item.tkafol)}</td>
             <td class="py-2.5 px-2.5 font-bold text-we-gold">${fmt(item.students)}</td>
@@ -1066,32 +1014,23 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     }
 
     // =========================================================================
-    // 6. INITIALIZE & UPDATE ALL 8 CHARTS
+    // 6. CHARTS INIT & UPDATE
     // =========================================================================
     function initCharts() {
       cDonutVoice = new Chart(document.getElementById('donutVoiceChart'), {
-        type: 'doughnut',
-        plugins: [doughnutLabelPlugin],
+        type: 'doughnut', plugins: [doughnutLabelPlugin],
         data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutVoice], borderColor: '#1A102A', borderWidth: 3 }] },
-        options: {
-          responsive: true, maintainAspectRatio: false, cutout: '54%',
-          plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
       });
 
       cDonutFbb = new Chart(document.getElementById('donutFbbChart'), {
-        type: 'doughnut',
-        plugins: [doughnutLabelPlugin],
+        type: 'doughnut', plugins: [doughnutLabelPlugin],
         data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutFbb], borderColor: '#1A102A', borderWidth: 3 }] },
-        options: {
-          responsive: true, maintainAspectRatio: false, cutout: '54%',
-          plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
       });
 
       cOntVdsl = new Chart(document.getElementById('ontVdslChart'), {
-        type: 'bar',
-        plugins: [groupedBarInsideLabelPlugin],
+        type: 'bar', plugins: [groupedBarInsideLabelPlugin],
         data: {
           labels: REGIONS,
           datasets: [
@@ -1100,20 +1039,14 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
           ]
         },
         options: {
-          _insideTexts: ['ONT', 'VDSL'],
-          responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 24 } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } },
-            y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } }
-          },
+          _insideTexts: ['ONT', 'VDSL'], responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
           plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
         }
       });
 
       cFbbVfReg = new Chart(document.getElementById('fbbVfRegionChart'), {
-        type: 'bar',
-        plugins: [groupedBarInsideLabelPlugin],
+        type: 'bar', plugins: [groupedBarInsideLabelPlugin],
         data: {
           labels: REGIONS,
           datasets: [
@@ -1122,111 +1055,58 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
           ]
         },
         options: {
-          _insideTexts: ['FBB', 'VF'],
-          responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 24 } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } },
-            y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } }
-          },
+          _insideTexts: ['FBB', 'VF'], responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
           plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
         }
       });
 
       cFbbVfTotal = new Chart(document.getElementById('fbbVfTotalChart'), {
-        type: 'bar',
-        plugins: [groupedBarInsideLabelPlugin],
+        type: 'bar', plugins: [groupedBarInsideLabelPlugin],
         data: {
           labels: ['إجمالي الـ 3 إدارات معاً'],
           datasets: [
-            { label: 'Total FBB', data: [0], backgroundColor: [...chartColors.fbbTotal], borderRadius: 10, barThickness: 54, categoryPercentage: 0.45 },
-            { label: 'VF', data: [0], backgroundColor: [...chartColors.vfTotal], borderRadius: 10, barThickness: 54, categoryPercentage: 0.45 }
+            { label: 'Total FBB', data: [0], backgroundColor: [...chartColors.fbbTotal], borderRadius: 10, barThickness: 54 },
+            { label: 'VF', data: [0], backgroundColor: [...chartColors.vfTotal], borderRadius: 10, barThickness: 54 }
           ]
         },
         options: {
-          _insideTexts: ['FBB', 'VF'],
-          responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 26 } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 12, weight: 'bold' } } },
-            y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } }
-          },
+          _insideTexts: ['FBB', 'VF'], responsive: true, maintainAspectRatio: false, layout: { padding: { top: 26 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 12, weight: 'bold' } } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
           plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
         }
       });
 
       cCollection = new Chart(document.getElementById('collectionBarChart'), {
-        type: 'bar',
-        plugins: [horizBarLabelPlugin],
-        data: {
-          labels: REGIONS,
-          datasets: [{ label: 'التحصيل (ج.م)', data: [0,0,0], backgroundColor: [...chartColors.collection], borderRadius: 8, barThickness: 30 }]
-        },
+        type: 'bar', plugins: [horizBarLabelPlugin],
+        data: { labels: REGIONS, datasets: [{ label: 'التحصيل (ج.م)', data: [0,0,0], backgroundColor: [...chartColors.collection], borderRadius: 8, barThickness: 30 }] },
         options: {
-          indexAxis: 'y',
-          responsive: true, maintainAspectRatio: false,
-          layout: { padding: { right: 105, left: 6 } },
-          scales: {
-            x: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8', callback: v => (v / 1e6).toFixed(1) + 'M' } },
-            y: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } }
-          },
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 105, left: 6 } },
+          scales: { x: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8', callback: v => (v / 1e6).toFixed(1) + 'M' } }, y: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } },
           plugins: { legend: { display: false } }
         }
       });
 
       cDailyNetLine = new Chart(document.getElementById('dailyNetLineChart'), {
-        type: 'line',
-        plugins: [linePointLabelPlugin],
-        data: {
-          labels: [],
-          datasets: [{
-            label: 'صافي خطوط الموبايل اليومية',
-            data: [],
-            borderColor: chartColors.lineNet,
-            backgroundColor: 'rgba(168, 85, 247, 0.22)',
-            borderWidth: 2.8, fill: true, tension: 0.35,
-            pointRadius: 5, pointHoverRadius: 7,
-            pointBackgroundColor: '#F59E0B', pointBorderColor: '#1A102A', pointBorderWidth: 2
-          }]
-        },
+        type: 'line', plugins: [linePointLabelPlugin],
+        data: { labels: [], datasets: [{ label: 'صافي خطوط الموبايل اليومية', data: [], borderColor: chartColors.lineNet, backgroundColor: 'rgba(168, 85, 247, 0.22)', borderWidth: 2.8, fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#F59E0B', pointBorderColor: '#1A102A', pointBorderWidth: 2 }] },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 26, right: 12, left: 12 } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10 }, maxRotation: 45 } },
-            y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } }
-          },
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 26, right: 12, left: 12 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10 }, maxRotation: 45 } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
           plugins: { legend: { display: false } }
         }
       });
 
       cDailyFbbLine = new Chart(document.getElementById('dailyFbbLineChart'), {
-        type: 'line',
-        plugins: [linePointLabelPlugin],
-        data: {
-          labels: [],
-          datasets: [{
-            label: 'خطوط FBB اليومية',
-            data: [],
-            borderColor: chartColors.lineFbb,
-            backgroundColor: 'rgba(34, 211, 238, 0.18)',
-            borderWidth: 2.8, fill: true, tension: 0.35,
-            pointRadius: 5, pointHoverRadius: 7,
-            pointBackgroundColor: '#34D399', pointBorderColor: '#1A102A', pointBorderWidth: 2
-          }]
-        },
+        type: 'line', plugins: [linePointLabelPlugin],
+        data: { labels: [], datasets: [{ label: 'خطوط FBB اليومية', data: [], borderColor: chartColors.lineFbb, backgroundColor: 'rgba(34, 211, 238, 0.18)', borderWidth: 2.8, fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#34D399', pointBorderColor: '#1A102A', pointBorderWidth: 2 }] },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 26, right: 12, left: 12 } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10 }, maxRotation: 45 } },
-            y: { beginAtZero: true, grid: { color: 'rgba(34,211,238,0.08)' }, ticks: { color: '#94A3B8' } }
-          },
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 26, right: 12, left: 12 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10 }, maxRotation: 45 } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
           plugins: { legend: { display: false } }
         }
       });
 
-      // Attach exact element double-click color picker to ALL 8 charts
       const bindings = [
         { id: 'donutVoiceChart', chart: cDonutVoice, store: ['donutVoice'] },
         { id: 'donutFbbChart', chart: cDonutFbb, store: ['donutFbb'] },
@@ -1244,36 +1124,30 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
 
     function updateCharts(regMap, filteredRows, totals) {
       cDonutVoice.data.datasets[0].data = REGIONS.map(r => regMap[r].netVoice);
-      cDonutVoice.data.datasets[0].backgroundColor = [...chartColors.donutVoice];
-      cDonutVoice.update();
+      cDonutVoice.data.datasets[0].backgroundColor = [...chartColors.donutVoice]; cDonutVoice.update();
 
       cDonutFbb.data.datasets[0].data = REGIONS.map(r => regMap[r].fbb);
-      cDonutFbb.data.datasets[0].backgroundColor = [...chartColors.donutFbb];
-      cDonutFbb.update();
+      cDonutFbb.data.datasets[0].backgroundColor = [...chartColors.donutFbb]; cDonutFbb.update();
 
       cOntVdsl.data.datasets[0].data = REGIONS.map(r => regMap[r].devices);
       cOntVdsl.data.datasets[0].backgroundColor = [...chartColors.ont];
       cOntVdsl.data.datasets[1].data = REGIONS.map(r => regMap[r].vdsl);
-      cOntVdsl.data.datasets[1].backgroundColor = [...chartColors.vdsl];
-      cOntVdsl.update();
+      cOntVdsl.data.datasets[1].backgroundColor = [...chartColors.vdsl]; cOntVdsl.update();
 
       cFbbVfReg.data.datasets[0].data = REGIONS.map(r => regMap[r].fbb);
       cFbbVfReg.data.datasets[0].backgroundColor = [...chartColors.fbbReg];
       cFbbVfReg.data.datasets[1].data = REGIONS.map(r => regMap[r].vf);
-      cFbbVfReg.data.datasets[1].backgroundColor = [...chartColors.vfReg];
-      cFbbVfReg.update();
+      cFbbVfReg.data.datasets[1].backgroundColor = [...chartColors.vfReg]; cFbbVfReg.update();
 
       cFbbVfTotal.data.datasets[0].data = [totals.fbb];
       cFbbVfTotal.data.datasets[0].backgroundColor = [...chartColors.fbbTotal];
       cFbbVfTotal.data.datasets[1].data = [totals.vf];
-      cFbbVfTotal.data.datasets[1].backgroundColor = [...chartColors.vfTotal];
-      cFbbVfTotal.update();
+      cFbbVfTotal.data.datasets[1].backgroundColor = [...chartColors.vfTotal]; cFbbVfTotal.update();
 
       const collVals = REGIONS.map(r => regMap[r].collections);
       cCollection.options.scales.x.suggestedMax = Math.max(...collVals, 1000) * 1.28;
       cCollection.data.datasets[0].data = collVals;
-      cCollection.data.datasets[0].backgroundColor = [...chartColors.collection];
-      cCollection.update();
+      cCollection.data.datasets[0].backgroundColor = [...chartColors.collection]; cCollection.update();
 
       let dLabels = [], dNet = [], dFbb = [];
       if (!isUploadedData && window.__defaultDailySeries) {
@@ -1294,21 +1168,17 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
         dFbb = dLabels.map(k => fbbMap[k]);
       }
 
-      cDailyNetLine.data.labels = dLabels;
-      cDailyNetLine.data.datasets[0].data = dNet;
-      cDailyNetLine.data.datasets[0].borderColor = chartColors.lineNet;
-      cDailyNetLine.update();
+      cDailyNetLine.data.labels = dLabels; cDailyNetLine.data.datasets[0].data = dNet;
+      cDailyNetLine.data.datasets[0].borderColor = chartColors.lineNet; cDailyNetLine.update();
       document.getElementById('dailyNetSub').textContent = `${dLabels.length} نقطة يومية • الإجمالي: ${fmt(dNet.reduce((a,b)=>a+b,0))} خط`;
 
-      cDailyFbbLine.data.labels = dLabels;
-      cDailyFbbLine.data.datasets[0].data = dFbb;
-      cDailyFbbLine.data.datasets[0].borderColor = chartColors.lineFbb;
-      cDailyFbbLine.update();
+      cDailyFbbLine.data.labels = dLabels; cDailyFbbLine.data.datasets[0].data = dFbb;
+      cDailyFbbLine.data.datasets[0].borderColor = chartColors.lineFbb; cDailyFbbLine.update();
       document.getElementById('dailyFbbSub').textContent = `${dLabels.length} نقطة يومية • الإجمالي: ${fmt(dFbb.reduce((a,b)=>a+b,0))} خط`;
     }
 
     // =========================================================================
-    // 7. SMALL INLINE FLOATING COLOR PICKER (EXACT ELEMENT TARGETING)
+    // 7. COLOR POPOVER
     // =========================================================================
     let activeTarget = null;
     const popover = document.getElementById('colorPopover');
@@ -1316,18 +1186,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     function openColorPopover(evt, binding) {
       const elements = binding.chart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
       if (!elements.length && !binding.isLine) return;
-
       const el = elements[0] || { datasetIndex: 0, index: 0 };
       const ds = binding.chart.data.datasets[el.datasetIndex];
-      const lbl = binding.chart.data.labels[el.index] || ds.label;
       activeTarget = { binding, datasetIndex: el.datasetIndex, index: el.index };
-
-      document.getElementById('popoverLabel').textContent = binding.isLine ? ds.label : `${ds.label} — ${lbl}`;
-
-      const x = Math.min(evt.clientX + 10, window.innerWidth - 236);
-      const y = Math.min(evt.clientY + 10, window.innerHeight - 145);
-      popover.style.left = `${x}px`;
-      popover.style.top = `${y}px`;
+      document.getElementById('popoverLabel').textContent = binding.isLine ? ds.label : `${ds.label} — ${binding.chart.data.labels[el.index] || ''}`;
+      popover.style.left = `${Math.min(evt.clientX + 10, window.innerWidth - 236)}px`;
+      popover.style.top = `${Math.min(evt.clientY + 10, window.innerHeight - 145)}px`;
       popover.classList.add('open');
     }
 
@@ -1335,7 +1199,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       if (!activeTarget) return;
       const { binding, datasetIndex, index } = activeTarget;
       const storeKey = binding.store[datasetIndex];
-
       if (binding.isLine) {
         chartColors[storeKey] = hex;
         binding.chart.data.datasets[datasetIndex].borderColor = hex;
@@ -1349,12 +1212,8 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     }
 
     document.getElementById('closePopoverBtn').addEventListener('click', () => popover.classList.remove('open'));
-    document.querySelectorAll('#popoverSwatches button').forEach(btn => {
-      btn.addEventListener('click', () => applyPopoverColor(btn.dataset.color));
-    });
-    document.getElementById('popoverApplyBtn').addEventListener('click', () => {
-      applyPopoverColor(document.getElementById('popoverNativeColor').value);
-    });
+    document.querySelectorAll('#popoverSwatches button').forEach(btn => btn.addEventListener('click', () => applyPopoverColor(btn.dataset.color)));
+    document.getElementById('popoverApplyBtn').addEventListener('click', () => applyPopoverColor(document.getElementById('popoverNativeColor').value));
     document.addEventListener('click', (e) => {
       if (popover.classList.contains('open') && !popover.contains(e.target) && e.target.tagName !== 'CANVAS') {
         popover.classList.remove('open');
@@ -1362,13 +1221,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     });
 
     // =========================================================================
-    // 8. SMART EXCEL UPLOAD (DOD PRIORITY, NON-DOUBLE-COUNTING DEVICES)
+    // 8. EXCEL UPLOAD & EXPORT
     // =========================================================================
     function findCol(headers, candidates, excludeSubstrings = []) {
       const norm = (str) => String(str || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
       const normHeaders = headers.map(h => norm(h));
       const allowed = (nh) => !excludeSubstrings.some(ex => nh.includes(ex.toLowerCase()));
-
       for (const cand of candidates) {
         const c = norm(cand);
         const idx = normHeaders.findIndex(h => h === c && allowed(h));
@@ -1382,15 +1240,11 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       return null;
     }
 
-    function formatExcelDate(val) {
-      if (!val) return '';
-      if (typeof val === 'number' && val > 20000) {
-        return new Date(Math.round((val - 25569) * 86400 * 1000)).toISOString().slice(0, 10);
-      }
-      return String(val).trim();
-    }
+    document.getElementById('btnUploadExcel').addEventListener('click', () => {
+      if (isEditMode) return;
+      document.getElementById('excelInput').click();
+    });
 
-    document.getElementById('btnUploadExcel').addEventListener('click', () => document.getElementById('excelInput').click());
     document.getElementById('excelInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1398,19 +1252,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       reader.onload = (ev) => {
         try {
           const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-          let chosenName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'dod');
-          if (!chosenName) {
-            let maxRows = -1;
-            wb.SheetNames.forEach(name => {
-              const ws = wb.Sheets[name];
-              if (!ws || !ws['!ref']) return;
-              const range = XLSX.utils.decode_range(ws['!ref']);
-              const count = range.e.r - range.s.r + 1;
-              if (count > maxRows) { maxRows = count; chosenName = name; }
-            });
-          }
-          if (!chosenName) chosenName = wb.SheetNames[0];
-
+          let chosenName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'dod') || wb.SheetNames[0];
           const json = XLSX.utils.sheet_to_json(wb.Sheets[chosenName], { defval: '' });
           if (!json.length) { showToast('الشيت المختار فارغ.', true); return; }
 
@@ -1455,7 +1297,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
           });
 
           if (!parsed.length) { showToast('لم يتم العثور على صفوف صالحة بها عمود Region.', true); return; }
-
           rawRows = parsed;
           isUploadedData = true;
           loadedSourceInfo = `ملف: ${file.name} • شيت: ${chosenName} • ${fmt(parsed.length)} سجل`;
@@ -1470,15 +1311,12 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
       e.target.value = '';
     });
 
-    // =========================================================================
-    // 9. EXPORT EXCEL (2 SHEETS)
-    // =========================================================================
     document.getElementById('btnExportExcel').addEventListener('click', () => {
+      if (isEditMode) return;
       try {
         const filteredRows = getFilteredRawRows();
         const units = aggregateByKey(filteredRows, 'unit');
         const emps = aggregateByKey(filteredRows, 'agent');
-
         const mapRow = (item, idx, nameHeader) => ({
           'الترتيب': item.isZero ? '—' : idx + 1,
           [nameHeader]: item.name,
@@ -1493,7 +1331,6 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
           'إجمالي الأجهزة': item.devices,
           'إجمالي التحصيل (ج.م)': item.collections
         });
-
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(units.map((u, i) => mapRow(u, i, 'رقم الوحدة'))), 'Units_Performance');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(emps.map((e, i) => mapRow(e, i, 'اسم الموظف'))), 'Employees_Performance');
@@ -1506,12 +1343,16 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     });
 
     // =========================================================================
-    // 10. EVENTS & BOOT
+    // 9. EVENTS & BOOT
     // =========================================================================
-    document.getElementById('btnDownloadPdf').addEventListener('click', () => window.print());
+    document.getElementById('btnDownloadPdf').addEventListener('click', () => {
+      if (isEditMode) return;
+      window.print();
+    });
 
     document.querySelectorAll('#regionFilters .filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (isEditMode) return;
         activeRegion = btn.dataset.region;
         document.querySelectorAll('#regionFilters .filter-btn').forEach(b => b.classList.toggle('active', b === btn));
         renderDashboard();
@@ -1526,6 +1367,7 @@ document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL
     window.onload = function () {
       initCharts();
       renderDashboard();
+      loadEditableTexts();
     };
   </script>
 </body>
