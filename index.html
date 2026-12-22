@@ -703,7 +703,7 @@
     </section>
 
     <!-- ROW 1: 2 Doughnut Charts -->
-    <section class="charts-grid charts-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <section class="charts-grid charts-grid-2 grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="dash-card chart-card p-5 flex flex-col">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
@@ -724,6 +724,17 @@
           <span class="dbl-hint color-hint">دبل كليك على أي جزء لتغيير لونه</span>
         </div>
         <div class="chart-box"><canvas id="donutFbbChart"></canvas></div>
+      </div>
+
+      <div class="dash-card chart-card p-5 flex flex-col">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h3 data-edit-id="c2bTitle" class="editable-text text-sm sm:text-base font-extrabold text-white">إجمالي (صافي الموبايل + FBB) حسب المنطقة</h3>
+            <p data-edit-id="c2bSub" class="editable-text text-[11px] text-we-muted">صافي خطوط الصوت (بدون الطلبة والتكافل) + إجمالي FBB</p>
+          </div>
+          <span class="dbl-hint color-hint">دبل كليك على أي جزء لتغيير لونه</span>
+        </div>
+        <div class="chart-box"><canvas id="donutTotalChart"></canvas></div>
       </div>
     </section>
 
@@ -1175,6 +1186,7 @@
     const DEFAULT_CHART_COLORS = {
       donutVoice: ['#7B3F9B', '#34D399', '#A855F7'],
       donutFbb: ['#22D3EE', '#7B3F9B', '#F59E0B'],
+      donutTotal: ['#34D399', '#A855F7', '#F59E0B'],
       ont: ['#7B3F9B', '#7B3F9B', '#7B3F9B'],
       vdsl: ['#34D399', '#34D399', '#34D399'],
       fbbReg: ['#7B3F9B', '#7B3F9B', '#7B3F9B'],
@@ -1188,7 +1200,7 @@
 
     let chartColors = JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS));
 
-    let cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine;
+    let cDonutVoice, cDonutFbb, cDonutTotal, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine;
     let chartsInitialized = false;
 
     Chart.defaults.font.family = "'Cairo', sans-serif";
@@ -1800,6 +1812,12 @@
         options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
       });
 
+      cDonutTotal = new Chart(document.getElementById('donutTotalChart'), {
+        type: 'doughnut', plugins: [doughnutLabelPlugin],
+        data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutTotal], borderColor: '#1A102A', borderWidth: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
+      });
+
       cOntVdsl = new Chart(document.getElementById('ontVdslChart'), {
         type: 'bar', plugins: [groupedBarInsideLabelPlugin],
         data: {
@@ -1881,6 +1899,7 @@
       const bindings = [
         { id: 'donutVoiceChart', chart: cDonutVoice, store: ['donutVoice'] },
         { id: 'donutFbbChart', chart: cDonutFbb, store: ['donutFbb'] },
+        { id: 'donutTotalChart', chart: cDonutTotal, store: ['donutTotal'] },
         { id: 'ontVdslChart', chart: cOntVdsl, store: ['ont', 'vdsl'] },
         { id: 'fbbVfRegionChart', chart: cFbbVfReg, store: ['fbbReg', 'vfReg'] },
         { id: 'fbbVfTotalChart', chart: cFbbVfTotal, store: ['fbbTotal', 'vfTotal'] },
@@ -1907,6 +1926,11 @@
       cDonutFbb.data.datasets[0].data = displayRegions.map(r => regMap[r].fbb);
       cDonutFbb.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutFbb || DEFAULT_CHART_COLORS.donutFbb)[i]);
       cDonutFbb.update();
+
+      cDonutTotal.data.labels = displayRegions;
+      cDonutTotal.data.datasets[0].data = displayRegions.map(r => regMap[r].netVoice + regMap[r].fbb);
+      cDonutTotal.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutTotal || DEFAULT_CHART_COLORS.donutTotal)[i]);
+      cDonutTotal.update();
 
       cOntVdsl.data.labels = displayRegions;
       cOntVdsl.data.datasets[0].data = displayRegions.map(r => regMap[r].devices);
