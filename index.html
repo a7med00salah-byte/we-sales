@@ -325,7 +325,7 @@
             <span id="editModeBadge" class="no-print">✏️ وضع تعديل العناوين مفعّل — اضغط 3 مرات على WE للحفظ والإغلاق</span>
           </div>
           <p id="headerSubtitle" data-edit-id="headerSubtitle" class="editable-text text-xs sm:text-sm text-we-muted mt-0.5 font-medium">
-            البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21) • 3 إدارات • 34 وحدة فريدة
+            لم يتم التحديث بعد
           </p>
         </div>
       </div>
@@ -1042,7 +1042,7 @@
     let isUploadedData = false;
     let activeRegion = 'ALL';
     let empSearchQuery = '';
-    let loadedSourceInfo = 'البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21)';
+    let loadedSourceInfo = 'لم يتم التحديث بعد';
 
     const chartColors = {
       donutVoice: ['#7B3F9B', '#34D399', '#A855F7'],
@@ -1271,10 +1271,8 @@
       document.getElementById('sumOntVdsl').textContent = `${fmt(totals.devices + totals.vdsl)} جهاز`;
       document.getElementById('totalFbbVfSub').textContent = `نسبة التحويل: ${vfPct}%`;
 
-      const uniqueUnitsCount = aggregateByKey(rawRows, 'unit').length;
       if (!savedTexts.headerSubtitle || isUploadedData) {
-        document.getElementById('headerSubtitle').textContent =
-          `${loadedSourceInfo} • ${REGIONS.length} إدارات • ${uniqueUnitsCount} وحدة فريدة`;
+        document.getElementById('headerSubtitle').textContent = loadedSourceInfo;
       }
 
       const unitsList = aggregateByKey(filteredRows, 'unit');
@@ -1637,7 +1635,14 @@
 
           rawRows = parsed;
           isUploadedData = true;
-          loadedSourceInfo = `ملف: ${file.name} • شيت: ${chosenName} • ${fmt(parsed.length)} سجل`;
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          const dateStr = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}`;
+          let h = now.getHours();
+          const ampm = h >= 12 ? 'م' : 'ص';
+          h = h % 12 || 12;
+          const timeStr = `${pad(h)}:${pad(now.getMinutes())} ${ampm}`;
+          loadedSourceInfo = `تم التحديث بتاريخ ${dateStr} الساعة ${timeStr}`;
           renderDashboard();
 
           const payload = {
