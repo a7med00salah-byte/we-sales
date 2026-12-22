@@ -170,6 +170,15 @@
     }
     body.edit-mode-active #editModeBadge { display: inline-flex; }
 
+    /* Double-click customizable numbers */
+    [data-text-color-key] {
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    [data-text-color-key]:hover {
+      filter: brightness(1.2);
+    }
+
     /* Badges & Tables */
     .rank-badge {
       white-space: nowrap !important;
@@ -631,7 +640,7 @@
         <div class="flex items-start justify-between">
           <div>
             <p data-edit-id="kpi1Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي التحصيل (Total Collections)</p>
-            <h2 id="kpiCollections" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
+            <h2 id="kpiCollections" data-text-color-key="kpiCollections" title="دبل كليك لتغيير لون الرقم" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
           </div>
           <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-purple-500/20 border border-purple-400/30 text-lg shrink-0">💰</span>
         </div>
@@ -642,7 +651,7 @@
         <div class="flex items-start justify-between">
           <div>
             <p data-edit-id="kpi2Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الصوت (صافي الموبايل)</p>
-            <h2 id="kpiNetVoice" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
+            <h2 id="kpiNetVoice" data-text-color-key="kpiNetVoice" title="دبل كليك لتغيير لون الرقم" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
           </div>
           <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/20 border border-emerald-400/30 text-lg shrink-0">📞</span>
         </div>
@@ -653,7 +662,7 @@
         <div class="flex items-start justify-between">
           <div>
             <p data-edit-id="kpi3Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي الإنترنت (Total FBB)</p>
-            <h2 id="kpiFbb" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
+            <h2 id="kpiFbb" data-text-color-key="kpiFbb" title="دبل كليك لتغيير لون الرقم" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
           </div>
           <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-cyan-500/20 border border-cyan-400/30 text-lg shrink-0">🌐</span>
         </div>
@@ -664,7 +673,7 @@
         <div class="flex items-start justify-between">
           <div>
             <p data-edit-id="kpi4Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الطلبة والتكافل</p>
-            <h2 id="kpiStuTkafol" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
+            <h2 id="kpiStuTkafol" data-text-color-key="kpiStuTkafol" title="دبل كليك لتغيير لون الرقم" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
           </div>
           <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/20 border border-amber-400/30 text-lg shrink-0">🎓</span>
         </div>
@@ -900,6 +909,18 @@
         </button>
       </div>
 
+      <!-- Reset Number/Font Colors -->
+      <div class="p-3.5 rounded-xl bg-white/[0.03] border border-we-border flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs sm:text-sm font-extrabold text-white">🎨 إعادة ضبط ألوان الأرقام والخطوط</p>
+          <p class="text-[11px] text-we-muted">استعادة الألوان الافتراضية لكروت الـ KPI والجداول والرسوم</p>
+        </div>
+        <button id="btnResetTextColors" type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-amber-200 border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 cursor-pointer shrink-0 transition">
+          إعادة ضبط الألوان
+        </button>
+      </div>
+
       <!-- GitHub Auto-Sync Settings -->
       <div class="p-4 rounded-xl bg-white/[0.03] border border-we-border space-y-3">
         <div>
@@ -969,11 +990,12 @@
     // 1. CONSTANTS, LIVE CLOCK & HELPERS
     // =========================================================================
     const REGIONS = ['Greater Cairo', 'Alexandria & Delta', 'Upper Egypt & Canal'];
-    const STORAGE_KEY_TEXTS  = 'we_dashboard_custom_texts_v2';
-    const STORAGE_KEY_CONFIG = 'we_dashboard_gh_config_v1';
-    const STORAGE_KEY_DATA   = 'we_dash_monthly';
-    const DEFAULT_GH_REPO    = 'a7med00salah-byte/we-sales';
-    const DATA_FILE_NAME     = 'data.json';
+    const STORAGE_KEY_TEXTS       = 'we_dashboard_custom_texts_v2';
+    const STORAGE_KEY_CONFIG      = 'we_dashboard_gh_config_v1';
+    const STORAGE_KEY_DATA        = 'we_dash_monthly';
+    const STORAGE_KEY_TEXT_COLORS = 'we_dashboard_text_colors_v1';
+    const DEFAULT_GH_REPO         = 'a7med00salah-byte/we-sales';
+    const DATA_FILE_NAME          = 'data.json';
 
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const toNum = (v) => {
@@ -982,6 +1004,33 @@
       return isNaN(num) ? 0 : num;
     };
     const calcTotalDevices = (r) => toNum(r.ont) + toNum(r.weAir4g) + toNum(r.weAir) + toNum(r.mifi);
+
+    function getTextColors() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(STORAGE_KEY_TEXT_COLORS) || '{}');
+        return obj && typeof obj === 'object' ? obj : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveTextColors(colorsObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY_TEXT_COLORS, JSON.stringify(colorsObj));
+      } catch (_) {}
+    }
+
+    function applyTextColors() {
+      const colors = getTextColors();
+      document.querySelectorAll('[data-text-color-key]').forEach(el => {
+        const key = el.getAttribute('data-text-color-key');
+        if (colors[key]) {
+          el.style.color = colors[key];
+        } else {
+          el.style.color = '';
+        }
+      });
+    }
 
     // Live digital clock updated every second
     function updateLivePortalClock() {
@@ -1382,6 +1431,14 @@
       document.getElementById('adminSettingsModal').classList.remove('open');
       toggleInlineEditMode();
     });
+    document.getElementById('btnResetTextColors').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_TEXT_COLORS);
+      applyTextColors();
+      if (chartsInitialized) {
+        [cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine].forEach(c => c && c.update());
+      }
+      showToast('تمت إعادة ضبط ألوان الأرقام والخطوط بنجاح ✓');
+    });
     document.getElementById('btnSaveGhConfig').addEventListener('click', () => {
       saveGhConfig({
         repo: document.getElementById('ghRepoInput').value.trim() || DEFAULT_GH_REPO,
@@ -1415,6 +1472,8 @@
       id: 'doughnutLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
+        const customColors = getTextColors();
+        const chartId = chart.canvas && chart.canvas.id;
         const ds = chart.data.datasets[0];
         const total = ds.data.reduce((a, b) => a + b, 0) || 1;
         chart.getDatasetMeta(0).data.forEach((arc, i) => {
@@ -1423,13 +1482,13 @@
           const pct = ((val / total) * 100).toFixed(1);
           const pos = arc.tooltipPosition();
           ctx.save();
-          ctx.fillStyle = '#FFFFFF';
+          ctx.fillStyle = customColors[`${chartId}_label`] || '#FFFFFF';
           ctx.font = "800 12px 'Cairo', sans-serif";
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(fmt(val), pos.x, pos.y - 7);
           ctx.font = "700 11px 'Cairo', sans-serif";
-          ctx.fillStyle = '#FDE68A';
+          ctx.fillStyle = customColors[`${chartId}_pct`] || '#FDE68A';
           ctx.fillText(`(${pct}%)`, pos.x, pos.y + 9);
           ctx.restore();
         });
@@ -1440,13 +1499,15 @@
       id: 'groupedBarInsideLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
+        const customColors = getTextColors();
+        const chartId = chart.canvas && chart.canvas.id;
         const insideTexts = chart.config.options._insideTexts || [];
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
             const val = ds.data[idx];
             if (val === null || val === undefined) return;
             ctx.save();
-            ctx.fillStyle = '#FFFFFF';
+            ctx.fillStyle = customColors[`${chartId}_label`] || '#FFFFFF';
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
@@ -1457,7 +1518,7 @@
             const barH = Math.abs(bar.base - bar.y);
             if (label && barH >= 14) {
               ctx.save();
-              ctx.fillStyle = di === 1 ? '#0F0A19' : '#FFFFFF';
+              ctx.fillStyle = customColors[`${chartId}_inside`] || (di === 1 ? '#0F0A19' : '#FFFFFF');
               ctx.font = barH < 24 ? "800 9px 'Cairo', sans-serif" : "800 11px 'Cairo', sans-serif";
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
@@ -1473,10 +1534,12 @@
       id: 'horizBarLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
+        const customColors = getTextColors();
+        const chartId = chart.canvas && chart.canvas.id;
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
             ctx.save();
-            ctx.fillStyle = '#F8FAFC';
+            ctx.fillStyle = customColors[`${chartId}_label`] || '#F8FAFC';
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
@@ -1491,10 +1554,12 @@
       id: 'linePointLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
+        const customColors = getTextColors();
+        const chartId = chart.canvas && chart.canvas.id;
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((pt, idx) => {
             ctx.save();
-            ctx.fillStyle = '#FDE68A';
+            ctx.fillStyle = customColors[`${chartId}_label`] || '#FDE68A';
             ctx.font = "800 11px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
@@ -1615,10 +1680,12 @@
       renderTable('empTableBody', empFiltered, 'empCountBadge', 'موظف', false);
 
       updateCharts(regMap, filteredRows);
+      applyTextColors();
     }
 
     function renderTable(tbodyId, list, badgeId, unitWord, isUnitTable) {
       const tbody = document.getElementById(tbodyId);
+      const prefix = isUnitTable ? 'ut' : 'et';
       document.getElementById(badgeId).textContent = `${list.length} ${unitWord}`;
       tbody.innerHTML = list.map((item, idx) => {
         const rank = item.isZero ? '—' : idx + 1;
@@ -1642,15 +1709,15 @@
             <td class="py-2.5 px-2.5 font-extrabold text-we-muted">${rank}</td>
             <td class="py-2.5 px-2.5 name-cell font-extrabold text-white"><div class="name-cell-inner"><span>${displayName}</span>${badgeHtml}</div></td>
             <td class="py-2.5 px-2.5"><span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${regStyle}">${item.regionLabel}</span>${multiNote}</td>
-            <td class="py-2.5 px-2.5 font-black text-we-cyan">${fmt(item.priority)}</td>
-            <td class="py-2.5 px-2.5 font-bold text-slate-300">${fmt(item.tkafol)}</td>
-            <td class="py-2.5 px-2.5 font-bold text-we-gold">${fmt(item.students)}</td>
-            <td class="py-2.5 px-2.5 font-extrabold text-we-green">${fmt(item.netMobile)}</td>
-            <td class="py-2.5 px-2.5 font-bold text-white">${fmt(item.totalMobile)}</td>
-            <td class="py-2.5 px-2.5 font-bold text-we-lightPurple">${fmt(item.totalFbb)}</td>
-            <td class="py-2.5 px-2.5 font-bold text-we-cyan">${fmt(item.vf)}</td>
-            <td class="py-2.5 px-2.5 font-bold text-white">${fmt(item.devices)}</td>
-            <td class="py-2.5 px-2.5 font-extrabold text-we-gold">${fmt(item.collections)}</td>
+            <td data-text-color-key="${prefix}_priority" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-black text-we-cyan">${fmt(item.priority)}</td>
+            <td data-text-color-key="${prefix}_tkafol" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-bold text-slate-300">${fmt(item.tkafol)}</td>
+            <td data-text-color-key="${prefix}_students" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-bold text-we-gold">${fmt(item.students)}</td>
+            <td data-text-color-key="${prefix}_netMobile" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-extrabold text-we-green">${fmt(item.netMobile)}</td>
+            <td data-text-color-key="${prefix}_totalMobile" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-bold text-white">${fmt(item.totalMobile)}</td>
+            <td data-text-color-key="${prefix}_totalFbb" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-bold text-we-lightPurple">${fmt(item.totalFbb)}</td>
+            <td data-text-color-key="${prefix}_vf" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-bold text-we-cyan">${fmt(item.vf)}</td>
+            <td data-text-color-key="${prefix}_devices" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-bold text-white">${fmt(item.devices)}</td>
+            <td data-text-color-key="${prefix}_collections" title="دبل كليك لتغيير لون الرقم" class="py-2.5 px-2.5 font-extrabold text-we-gold">${fmt(item.collections)}</td>
           </tr>
         `;
       }).join('');
@@ -1811,7 +1878,7 @@
     }
 
     // =========================================================================
-    // 7. COLOR POPOVER
+    // 7. COLOR POPOVER (CHARTS + NUMBERS)
     // =========================================================================
     let activeTarget = null;
     const popover = document.getElementById('colorPopover');
@@ -1821,8 +1888,16 @@
       if (!elements.length && !binding.isLine) return;
       const el = elements[0] || { datasetIndex: 0, index: 0 };
       const ds = binding.chart.data.datasets[el.datasetIndex];
-      activeTarget = { binding, datasetIndex: el.datasetIndex, index: el.index };
+      activeTarget = { type: 'chart', binding, datasetIndex: el.datasetIndex, index: el.index };
       document.getElementById('popoverLabel').textContent = binding.isLine ? ds.label : `${ds.label} — ${binding.chart.data.labels[el.index] || ''}`;
+      popover.style.left = `${Math.min(evt.clientX + 10, window.innerWidth - 236)}px`;
+      popover.style.top = `${Math.min(evt.clientY + 10, window.innerHeight - 145)}px`;
+      popover.classList.add('open');
+    }
+
+    function openTextColorPopover(evt, key, el) {
+      activeTarget = { type: 'text', key, el };
+      document.getElementById('popoverLabel').textContent = 'تغيير لون الرقم';
       popover.style.left = `${Math.min(evt.clientX + 10, window.innerWidth - 236)}px`;
       popover.style.top = `${Math.min(evt.clientY + 10, window.innerHeight - 145)}px`;
       popover.classList.add('open');
@@ -1830,6 +1905,15 @@
 
     function applyPopoverColor(hex) {
       if (!activeTarget) return;
+      if (activeTarget.type === 'text') {
+        const colors = getTextColors();
+        colors[activeTarget.key] = hex;
+        saveTextColors(colors);
+        applyTextColors();
+        popover.classList.remove('open');
+        showToast('تم تغيير لون الرقم بنجاح ✓');
+        return;
+      }
       const { binding, datasetIndex, index } = activeTarget;
       const storeKey = binding.store[datasetIndex];
       if (binding.isLine) {
@@ -1844,11 +1928,18 @@
       showToast('تم تغيير لون العنصر المحدد ✓');
     }
 
+    document.addEventListener('dblclick', (e) => {
+      if (isEditMode) return;
+      const target = e.target.closest('[data-text-color-key]');
+      if (!target) return;
+      openTextColorPopover(e, target.getAttribute('data-text-color-key'), target);
+    });
+
     document.getElementById('closePopoverBtn').addEventListener('click', () => popover.classList.remove('open'));
     document.querySelectorAll('#popoverSwatches button').forEach(btn => btn.addEventListener('click', () => applyPopoverColor(btn.dataset.color)));
     document.getElementById('popoverApplyBtn').addEventListener('click', () => applyPopoverColor(document.getElementById('popoverNativeColor').value));
     document.addEventListener('click', (e) => {
-      if (popover.classList.contains('open') && !popover.contains(e.target) && e.target.tagName !== 'CANVAS') {
+      if (popover.classList.contains('open') && !popover.contains(e.target) && e.target.tagName !== 'CANVAS' && !e.target.closest('[data-text-color-key]')) {
         popover.classList.remove('open');
       }
     });
@@ -2074,6 +2165,7 @@
       loadEditableTexts();
       await loadPersistedData();
       updateLandingTimestamp();
+      applyTextColors();
     };
   </script>
 </body>
