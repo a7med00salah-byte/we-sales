@@ -653,7 +653,13 @@
             <p data-edit-id="kpi2Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي خطوط الصوت (صافي الموبايل)</p>
             <h2 id="kpiNetVoice" data-text-color-key="kpiNetVoice" title="دبل كليك لتغيير لون الرقم" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
           </div>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/20 border border-emerald-400/30 text-lg shrink-0">📞</span>
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/20 border border-emerald-400/30 shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="2" width="12" height="20" rx="2.5" ry="2.5"></rect>
+              <line x1="10" y1="5" x2="14" y2="5"></line>
+              <circle cx="12" cy="18" r="1" fill="#34D399" stroke="none"></circle>
+            </svg>
+          </span>
         </div>
         <p id="kpiNetVoiceSub" class="text-xs font-bold text-we-green pt-2 border-t border-white/5">قبل الخصم: 0 • طلبة: 0 • تكافل: 0</p>
       </div>
@@ -664,7 +670,22 @@
             <p data-edit-id="kpi3Title" class="editable-text text-xs sm:text-sm font-semibold text-we-muted">إجمالي الإنترنت (Total FBB)</p>
             <h2 id="kpiFbb" data-text-color-key="kpiFbb" title="دبل كليك لتغيير لون الرقم" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
           </div>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-cyan-500/20 border border-cyan-400/30 text-lg shrink-0">🌐</span>
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-cyan-500/20 border border-cyan-400/30 shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Signal waves -->
+              <path d="M8.5 7.5a5 5 0 0 1 7 0"></path>
+              <path d="M10.5 9.5a2.2 2.2 0 0 1 3 0"></path>
+              <!-- Antennas -->
+              <line x1="6" y1="13" x2="5" y2="7"></line>
+              <line x1="18" y1="13" x2="19" y2="7"></line>
+              <!-- Router body -->
+              <rect x="3" y="13" width="18" height="7" rx="2"></rect>
+              <!-- LED indicator dots -->
+              <circle cx="7" cy="16.5" r="0.9" fill="#22D3EE" stroke="none"></circle>
+              <circle cx="10" cy="16.5" r="0.9" fill="#22D3EE" stroke="none"></circle>
+              <line x1="14" y1="16.5" x2="18" y2="16.5"></line>
+            </svg>
+          </span>
         </div>
         <p id="kpiFbbSub" class="text-xs font-bold text-we-cyan pt-2 border-t border-white/5">عقود VF: 0 بنسبة 0.0%</p>
       </div>
