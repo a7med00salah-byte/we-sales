@@ -1874,24 +1874,31 @@
 
     function updateCharts(regMap, filteredRows) {
       if (!cDonutVoice) return;
-      cDonutVoice.data.datasets[0].data = REGIONS.map(r => regMap[r].netVoice);
-      cDonutVoice.data.datasets[0].backgroundColor = [...(chartColors.donutVoice || DEFAULT_CHART_COLORS.donutVoice)];
+      const displayRegions = activeRegion === 'ALL' ? REGIONS : [activeRegion];
+      const regionColorIndices = displayRegions.map(r => REGIONS.indexOf(r));
+
+      cDonutVoice.data.labels = displayRegions;
+      cDonutVoice.data.datasets[0].data = displayRegions.map(r => regMap[r].netVoice);
+      cDonutVoice.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutVoice || DEFAULT_CHART_COLORS.donutVoice)[i]);
       cDonutVoice.update();
 
-      cDonutFbb.data.datasets[0].data = REGIONS.map(r => regMap[r].fbb);
-      cDonutFbb.data.datasets[0].backgroundColor = [...(chartColors.donutFbb || DEFAULT_CHART_COLORS.donutFbb)];
+      cDonutFbb.data.labels = displayRegions;
+      cDonutFbb.data.datasets[0].data = displayRegions.map(r => regMap[r].fbb);
+      cDonutFbb.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutFbb || DEFAULT_CHART_COLORS.donutFbb)[i]);
       cDonutFbb.update();
 
-      cOntVdsl.data.datasets[0].data = REGIONS.map(r => regMap[r].devices);
-      cOntVdsl.data.datasets[0].backgroundColor = [...(chartColors.ont || DEFAULT_CHART_COLORS.ont)];
-      cOntVdsl.data.datasets[1].data = REGIONS.map(r => regMap[r].vdsl);
-      cOntVdsl.data.datasets[1].backgroundColor = [...(chartColors.vdsl || DEFAULT_CHART_COLORS.vdsl)];
+      cOntVdsl.data.labels = displayRegions;
+      cOntVdsl.data.datasets[0].data = displayRegions.map(r => regMap[r].devices);
+      cOntVdsl.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.ont || DEFAULT_CHART_COLORS.ont)[i]);
+      cOntVdsl.data.datasets[1].data = displayRegions.map(r => regMap[r].vdsl);
+      cOntVdsl.data.datasets[1].backgroundColor = regionColorIndices.map(i => (chartColors.vdsl || DEFAULT_CHART_COLORS.vdsl)[i]);
       cOntVdsl.update();
 
-      cFbbVfReg.data.datasets[0].data = REGIONS.map(r => regMap[r].fbb);
-      cFbbVfReg.data.datasets[0].backgroundColor = [...(chartColors.fbbReg || DEFAULT_CHART_COLORS.fbbReg)];
-      cFbbVfReg.data.datasets[1].data = REGIONS.map(r => regMap[r].vf);
-      cFbbVfReg.data.datasets[1].backgroundColor = [...(chartColors.vfReg || DEFAULT_CHART_COLORS.vfReg)];
+      cFbbVfReg.data.labels = displayRegions;
+      cFbbVfReg.data.datasets[0].data = displayRegions.map(r => regMap[r].fbb);
+      cFbbVfReg.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.fbbReg || DEFAULT_CHART_COLORS.fbbReg)[i]);
+      cFbbVfReg.data.datasets[1].data = displayRegions.map(r => regMap[r].vf);
+      cFbbVfReg.data.datasets[1].backgroundColor = regionColorIndices.map(i => (chartColors.vfReg || DEFAULT_CHART_COLORS.vfReg)[i]);
       cFbbVfReg.update();
 
       const sumFbb = REGIONS.reduce((s, r) => s + regMap[r].fbb, 0);
@@ -1902,10 +1909,11 @@
       cFbbVfTotal.data.datasets[1].backgroundColor = [...(chartColors.vfTotal || DEFAULT_CHART_COLORS.vfTotal)];
       cFbbVfTotal.update();
 
-      const collVals = REGIONS.map(r => regMap[r].collections);
+      const collVals = displayRegions.map(r => regMap[r].collections);
       cCollection.options.scales.x.suggestedMax = Math.max(...collVals, 1000) * 1.28;
+      cCollection.data.labels = displayRegions;
       cCollection.data.datasets[0].data = collVals;
-      cCollection.data.datasets[0].backgroundColor = [...(chartColors.collection || DEFAULT_CHART_COLORS.collection)];
+      cCollection.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.collection || DEFAULT_CHART_COLORS.collection)[i]);
       cCollection.update();
 
       const netMap = {}, fbbMap = {};
@@ -2013,7 +2021,10 @@
         chartColors[storeKey] = hex;
         binding.chart.data.datasets[datasetIndex].borderColor = hex;
       } else {
-        chartColors[storeKey][index] = hex;
+        const realIndex = (activeRegion !== 'ALL' && storeKey !== 'fbbTotal' && storeKey !== 'vfTotal')
+          ? REGIONS.indexOf(activeRegion)
+          : index;
+        chartColors[storeKey][realIndex] = hex;
         binding.chart.data.datasets[datasetIndex].backgroundColor[index] = hex;
       }
       binding.chart.update();
