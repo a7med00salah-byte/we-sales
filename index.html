@@ -881,7 +881,8 @@
     <div class="flex items-center gap-2 pt-1.5 border-t border-white/10">
       <input id="popoverNativeColor" type="color" value="#7B3F9B" class="w-9 h-7 rounded bg-transparent border border-we-border cursor-pointer" />
       <button id="popoverApplyBtn" type="button" class="flex-1 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer"
-              style="background: linear-gradient(135deg, #7B3F9B, #A855F7);">تطبيق اللون</button>
+              style="background: linear-gradient(135deg, #7B3F9B, #A855F7);">لون الشارت</button>
+      <button id="popoverApplyLabelBtn" type="button" class="hidden flex-1 py-1 rounded-lg text-[11px] font-bold text-cyan-100 border border-cyan-400/50 bg-cyan-500/20 hover:bg-cyan-500/30 cursor-pointer">لون الأرقام</button>
     </div>
   </div>
 
@@ -1180,10 +1181,12 @@
       isUploaded: false
     };
 
+    let sharedUploadPin = '';
+
     let activeRegion = 'ALL';
     let empSearchQuery = '';
 
-    const chartColors = {
+    const DEFAULT_CHART_COLORS = {
       donutVoice: ['#7B3F9B', '#34D399', '#A855F7'],
       donutFbb: ['#22D3EE', '#7B3F9B', '#F59E0B'],
       ont: ['#7B3F9B', '#7B3F9B', '#7B3F9B'],
@@ -1197,9 +1200,7 @@
       lineFbb: '#22D3EE'
     };
 
-    let cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine;
-    let chartsInitialized = false;
-
+    const chartColors = JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS));
     Chart.defaults.font.family = "'Cairo', sans-serif";
     Chart.defaults.color = '#CBD5E1';
     Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(11, 6, 20, 0.96)';
@@ -1235,6 +1236,10 @@
       } catch (err) {
         console.warn(err);
       }
+    }
+
+    function getEffectivePin() {
+      return (getGhConfig().pin || sharedUploadPin || '').trim();
     }
 
     function saveDataToLocalStorage(payload) {
@@ -1294,6 +1299,9 @@
               sourceInfo: remoteData.sourceInfo || 'لم يتم التحديث بعد',
               isUploaded: true
             };
+            if (remoteData.uploadPin !== undefined) {
+              sharedUploadPin = String(remoteData.uploadPin || '').trim();
+            }
             // Restore synced textColors and chartColors from GitHub data.json
             if (remoteData.textColors && typeof remoteData.textColors === 'object') {
               saveTextColors(remoteData.textColors);
@@ -1321,6 +1329,9 @@
               sourceInfo: localData.sourceInfo || 'لم يتم التحديث بعد',
               isUploaded: true
             };
+            if (localData.uploadPin !== undefined) {
+              sharedUploadPin = String(localData.uploadPin || '').trim();
+            }
             // Restore synced textColors and chartColors from localStorage fallback
             if (localData.textColors && typeof localData.textColors === 'object') {
               saveTextColors(localData.textColors);
@@ -1339,7 +1350,7 @@
       }
     }
 
-    // Auto-debounced sync of textColors and chartColors to GitHub data.json
+    // Auto-debounced sync of textColors, chartColors, and uploadPin to GitHub data.json
     let colorSyncTimer = null;
     function scheduleColorSyncToGitHub() {
       const payload = {
@@ -1349,6 +1360,7 @@
         sourceInfo: appState.sourceInfo,
         isUploadedData: appState.isUploaded,
         rawRows: appState.rawRows,
+        uploadPin: getEffectivePin(),
         textColors: getTextColors(),
         chartColors: JSON.parse(JSON.stringify(chartColors))
       };
@@ -1361,10 +1373,10 @@
       colorSyncTimer = setTimeout(async () => {
         try {
           await pushDataToGitHub(payload);
-          showToast('تم حفظ ومزامنة الألوان على GitHub لجميع الأجهزة ✓');
+          showToast('تم حفظ ومزامنة الإعدادات والألوان على GitHub لجميع الأجهزة ✓');
         } catch (err) {
           console.warn('Color sync to GitHub failed:', err);
-          showToast(`تم حفظ الألوان محلياً فقط: ${err.message}`, true);
+          showToast(`تم الحفظ محلياً فقط: ${err.message}`, true);
         }
       }, 800);
     }
@@ -1485,22 +1497,29 @@
     });
     document.getElementById('btnResetTextColors').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY_TEXT_COLORS);
+      Object.assign(chartColors, JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS)));
       applyTextColors();
       if (chartsInitialized) {
-        [cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine].forEach(c => c && c.update());
+        updateCharts(aggregateByRegion(getFilteredRawRows()), getFilteredRawRows());
       }
       scheduleColorSyncToGitHub();
-      showToast('تمت إعادة ضبط ألوان الأرقام والخطوط بنجاح ✓');
+      showToast('تمت إعادة ضبط ألوان الأرقام والرسوم بنجاح ✓');
     });
     document.getElementById('btnSaveGhConfig').addEventListener('click', () => {
+      const newPin = document.getElementById('uploadPinInput').value.trim();
+      const newToken = document.getElementById('ghTokenInput').value.trim();
+      sharedUploadPin = newPin;
       saveGhConfig({
         repo: document.getElementById('ghRepoInput').value.trim() || DEFAULT_GH_REPO,
-        token: document.getElementById('ghTokenInput').value.trim(),
-        pin: document.getElementById('uploadPinInput').value.trim()
+        token: newToken,
+        pin: newPin
       });
-      document.getElementById('ghConfigStatus').textContent = document.getElementById('ghTokenInput').value.trim()
+      document.getElementById('ghConfigStatus').textContent = newToken
         ? '🟢 تم الحفظ — التحديث الأوتوماتيك جاهز'
         : '⚪ تم الحفظ بدون Token';
+      if (newToken) {
+        scheduleColorSyncToGitHub();
+      }
       showToast('تم حفظ إعدادات التحديث الأوتوماتيك بنجاح ✓');
     });
     document.getElementById('btnClearGhConfig').addEventListener('click', () => {
@@ -1535,13 +1554,13 @@
           const pct = ((val / total) * 100).toFixed(1);
           const pos = arc.tooltipPosition();
           ctx.save();
-          ctx.fillStyle = customColors[`${chartId}_label`] || '#FFFFFF';
+          ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#FFFFFF';
           ctx.font = "800 12px 'Cairo', sans-serif";
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(fmt(val), pos.x, pos.y - 7);
           ctx.font = "700 11px 'Cairo', sans-serif";
-          ctx.fillStyle = customColors[`${chartId}_pct`] || '#FDE68A';
+          ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_pct`] || '#FDE68A';
           ctx.fillText(`(${pct}%)`, pos.x, pos.y + 9);
           ctx.restore();
         });
@@ -1560,7 +1579,7 @@
             const val = ds.data[idx];
             if (val === null || val === undefined) return;
             ctx.save();
-            ctx.fillStyle = customColors[`${chartId}_label`] || '#FFFFFF';
+            ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#FFFFFF';
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
@@ -1571,7 +1590,7 @@
             const barH = Math.abs(bar.base - bar.y);
             if (label && barH >= 14) {
               ctx.save();
-              ctx.fillStyle = customColors[`${chartId}_inside`] || (di === 1 ? '#0F0A19' : '#FFFFFF');
+              ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_inside`] || (di === 1 ? '#0F0A19' : '#FFFFFF');
               ctx.font = barH < 24 ? "800 9px 'Cairo', sans-serif" : "800 11px 'Cairo', sans-serif";
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
@@ -1592,7 +1611,7 @@
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
             ctx.save();
-            ctx.fillStyle = customColors[`${chartId}_label`] || '#F8FAFC';
+            ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#F8FAFC';
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
@@ -1612,7 +1631,7 @@
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((pt, idx) => {
             ctx.save();
-            ctx.fillStyle = customColors[`${chartId}_label`] || '#FDE68A';
+            ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#FDE68A';
             ctx.font = "800 11px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
@@ -1935,6 +1954,8 @@
     // =========================================================================
     let activeTarget = null;
     const popover = document.getElementById('colorPopover');
+    const popoverApplyBtn = document.getElementById('popoverApplyBtn');
+    const popoverApplyLabelBtn = document.getElementById('popoverApplyLabelBtn');
 
     function openColorPopover(evt, binding) {
       const elements = binding.chart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
@@ -1943,6 +1964,8 @@
       const ds = binding.chart.data.datasets[el.datasetIndex];
       activeTarget = { type: 'chart', binding, datasetIndex: el.datasetIndex, index: el.index };
       document.getElementById('popoverLabel').textContent = binding.isLine ? ds.label : `${ds.label} — ${binding.chart.data.labels[el.index] || ''}`;
+      popoverApplyBtn.textContent = 'لون الشارت';
+      popoverApplyLabelBtn.classList.remove('hidden');
       popover.style.left = `${Math.min(evt.clientX + 10, window.innerWidth - 236)}px`;
       popover.style.top = `${Math.min(evt.clientY + 10, window.innerHeight - 145)}px`;
       popover.classList.add('open');
@@ -1951,12 +1974,14 @@
     function openTextColorPopover(evt, key, el) {
       activeTarget = { type: 'text', key, el };
       document.getElementById('popoverLabel').textContent = 'تغيير لون الرقم';
+      popoverApplyBtn.textContent = 'تطبيق اللون';
+      popoverApplyLabelBtn.classList.add('hidden');
       popover.style.left = `${Math.min(evt.clientX + 10, window.innerWidth - 236)}px`;
       popover.style.top = `${Math.min(evt.clientY + 10, window.innerHeight - 145)}px`;
       popover.classList.add('open');
     }
 
-    function applyPopoverColor(hex) {
+    function applyPopoverColor(hex, applyToChartLabels = false) {
       if (!activeTarget) return;
       if (activeTarget.type === 'text') {
         const colors = getTextColors();
@@ -1969,6 +1994,16 @@
         return;
       }
       const { binding, datasetIndex, index } = activeTarget;
+      if (applyToChartLabels) {
+        const colors = getTextColors();
+        colors[binding.id] = hex;
+        saveTextColors(colors);
+        binding.chart.update();
+        scheduleColorSyncToGitHub();
+        popover.classList.remove('open');
+        showToast('تم تغيير لون أرقام الرسم البياني ✓');
+        return;
+      }
       const storeKey = binding.store[datasetIndex];
       if (binding.isLine) {
         chartColors[storeKey] = hex;
@@ -1991,8 +2026,9 @@
     });
 
     document.getElementById('closePopoverBtn').addEventListener('click', () => popover.classList.remove('open'));
-    document.querySelectorAll('#popoverSwatches button').forEach(btn => btn.addEventListener('click', () => applyPopoverColor(btn.dataset.color)));
-    document.getElementById('popoverApplyBtn').addEventListener('click', () => applyPopoverColor(document.getElementById('popoverNativeColor').value));
+    document.querySelectorAll('#popoverSwatches button').forEach(btn => btn.addEventListener('click', () => applyPopoverColor(btn.dataset.color, false)));
+    popoverApplyBtn.addEventListener('click', () => applyPopoverColor(document.getElementById('popoverNativeColor').value, false));
+    popoverApplyLabelBtn.addEventListener('click', () => applyPopoverColor(document.getElementById('popoverNativeColor').value, true));
     document.addEventListener('click', (e) => {
       if (popover.classList.contains('open') && !popover.contains(e.target) && e.target.tagName !== 'CANVAS' && !e.target.closest('[data-text-color-key]')) {
         popover.classList.remove('open');
@@ -2021,8 +2057,8 @@
 
     document.getElementById('btnUploadExcel').addEventListener('click', () => {
       if (isEditMode) return;
-      const cfg = getGhConfig();
-      if (cfg.pin) {
+      const effectivePin = getEffectivePin();
+      if (effectivePin) {
         document.getElementById('pinVerifyInput').value = '';
         document.getElementById('pinPromptModal').classList.add('open');
         setTimeout(() => document.getElementById('pinVerifyInput').focus(), 100);
@@ -2036,8 +2072,8 @@
     });
 
     document.getElementById('btnConfirmPin').addEventListener('click', () => {
-      const cfg = getGhConfig();
-      if (document.getElementById('pinVerifyInput').value.trim() === cfg.pin) {
+      const effectivePin = getEffectivePin();
+      if (document.getElementById('pinVerifyInput').value.trim() === effectivePin) {
         document.getElementById('pinPromptModal').classList.remove('open');
         document.getElementById('excelInput').click();
       } else {
@@ -2136,6 +2172,7 @@
             sourceInfo: timestampText,
             isUploadedData: true,
             rawRows: parsed,
+            uploadPin: getEffectivePin(),
             textColors: getTextColors(),
             chartColors: JSON.parse(JSON.stringify(chartColors))
           };
