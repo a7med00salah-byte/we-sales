@@ -1294,6 +1294,17 @@
               sourceInfo: remoteData.sourceInfo || 'لم يتم التحديث بعد',
               isUploaded: true
             };
+            // Restore synced textColors and chartColors from GitHub data.json
+            if (remoteData.textColors && typeof remoteData.textColors === 'object') {
+              saveTextColors(remoteData.textColors);
+              applyTextColors();
+            }
+            if (remoteData.chartColors && typeof remoteData.chartColors === 'object') {
+              Object.assign(chartColors, remoteData.chartColors);
+              if (chartsInitialized) {
+                updateCharts(aggregateByRegion(getFilteredRawRows()), getFilteredRawRows());
+              }
+            }
             saveDataToLocalStorage(remoteData);
             return;
           }
@@ -1310,11 +1321,52 @@
               sourceInfo: localData.sourceInfo || 'لم يتم التحديث بعد',
               isUploaded: true
             };
+            // Restore synced textColors and chartColors from localStorage fallback
+            if (localData.textColors && typeof localData.textColors === 'object') {
+              saveTextColors(localData.textColors);
+              applyTextColors();
+            }
+            if (localData.chartColors && typeof localData.chartColors === 'object') {
+              Object.assign(chartColors, localData.chartColors);
+              if (chartsInitialized) {
+                updateCharts(aggregateByRegion(getFilteredRawRows()), getFilteredRawRows());
+              }
+            }
           }
         }
       } catch (err) {
         console.warn('localStorage load failed:', err);
       }
+    }
+
+    // Auto-debounced sync of textColors and chartColors to GitHub data.json
+    let colorSyncTimer = null;
+    function scheduleColorSyncToGitHub() {
+      const payload = {
+        version: 2,
+        mode: 'monthly',
+        updatedAt: new Date().toISOString(),
+        sourceInfo: appState.sourceInfo,
+        isUploadedData: appState.isUploaded,
+        rawRows: appState.rawRows,
+        textColors: getTextColors(),
+        chartColors: JSON.parse(JSON.stringify(chartColors))
+      };
+      saveDataToLocalStorage(payload);
+
+      const cfg = getGhConfig();
+      if (!cfg.token) return;
+
+      if (colorSyncTimer) clearTimeout(colorSyncTimer);
+      colorSyncTimer = setTimeout(async () => {
+        try {
+          await pushDataToGitHub(payload);
+          showToast('تم حفظ ومزامنة الألوان على GitHub لجميع الأجهزة ✓');
+        } catch (err) {
+          console.warn('Color sync to GitHub failed:', err);
+          showToast(`تم حفظ الألوان محلياً فقط: ${err.message}`, true);
+        }
+      }, 800);
     }
 
     function updateLandingTimestamp() {
@@ -1437,6 +1489,7 @@
       if (chartsInitialized) {
         [cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine].forEach(c => c && c.update());
       }
+      scheduleColorSyncToGitHub();
       showToast('تمت إعادة ضبط ألوان الأرقام والخطوط بنجاح ✓');
     });
     document.getElementById('btnSaveGhConfig').addEventListener('click', () => {
@@ -1910,6 +1963,7 @@
         colors[activeTarget.key] = hex;
         saveTextColors(colors);
         applyTextColors();
+        scheduleColorSyncToGitHub();
         popover.classList.remove('open');
         showToast('تم تغيير لون الرقم بنجاح ✓');
         return;
@@ -1924,6 +1978,7 @@
         binding.chart.data.datasets[datasetIndex].backgroundColor[index] = hex;
       }
       binding.chart.update();
+      scheduleColorSyncToGitHub();
       popover.classList.remove('open');
       showToast('تم تغيير لون العنصر المحدد ✓');
     }
@@ -2080,7 +2135,9 @@
             updatedAt: new Date().toISOString(),
             sourceInfo: timestampText,
             isUploadedData: true,
-            rawRows: parsed
+            rawRows: parsed,
+            textColors: getTextColors(),
+            chartColors: JSON.parse(JSON.stringify(chartColors))
           };
           saveDataToLocalStorage(payload);
 
