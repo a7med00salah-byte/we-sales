@@ -993,6 +993,945 @@
 
   <script>
     // =========================================================================
+    // 1. CONSTANTS, CLOUD CONFIG KEYS & HELPERS
+    // =========================================================================
+    const REGIONS = ['Greater Cairo', 'Alexandria & Delta', 'Upper Egypt & Canal'];
+    const STORAGE_KEY_TEXTS       = 'we_dashboard_custom_texts_v2';
+    const STORAGE_KEY_CONFIG      = 'we_dashboard_gh_config_v1';
+    const STORAGE_KEY_DATA        = 'we_dash_monthly';
+    const STORAGE_KEY_TEXT_COLORS = 'we_dashboard_text_colors_v1';
+    const DEFAULT_GH_REPO         = 'a7med00salah-byte/we-sales';
+    const DATA_FILE_NAME          = 'data.json';
+
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+    const toNum = (v) => {
+      if (v === null || v === undefined || v === '') return 0;
+      const num = parseFloat(String(v).replace(/,/g, '').trim());
+      return isNaN(num) ? 0 : num;
+    };
+    const calcTotalDevices = (r) => toNum(r.ont) + toNum(r.weAir4g) + toNum(r.weAir) + toNum(r.mifi);
+
+    function formatTimestampNow() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const dateStr = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}`;
+      let h = now.getHours();
+      const ampm = h >= 12 ? 'م' : 'ص';
+      h = h % 12 || 12;
+      return `تم التحديث بتاريخ ${dateStr} الساعة ${pad(h)}:${pad(now.getMinutes())} ${ampm}`;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `dash-card px-4 py-3 text-xs sm:text-sm font-bold text-white no-print show ${
+        isError ? 'border border-rose-500/70' : 'border border-we-green/60'
+      }`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 4500);
+    }
+
+    function normalizeRegion(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) return '';
+      if (s.includes('cairo') || s.includes('قاهر') || s.includes('جيز') || s.includes('giza') || s.includes('greater')) {
+        return 'Greater Cairo';
+      }
+      if (s.includes('alex') || s.includes('delta') || s.includes('اسكندر') || s.includes('إسكندر') || s.includes('دلتا') || s.includes('بحر')) {
+        return 'Alexandria & Delta';
+      }
+      if (
+        s.includes('upper') || s.includes('canal') || s.includes('صعيد') || s.includes('قنا') ||
+        s.includes('قناة') || s.includes('اسماعيل') || s.includes('إسماعيل') || s.includes('بورسعيد') ||
+        s.includes('سويس') || s.includes('اقصر') || s.includes('أقصر') || s.includes('اسوان') ||
+        s.includes('أسوان') || s.includes('منيا') || s.includes('اسيوط') || s.includes('أسيوط') || s.includes('سوهاج')
+      ) {
+        return 'Upper Egypt & Canal';
+      }
+      return String(raw || '').trim();
+    }
+
+    function formatExcelDate(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (val instanceof Date && !isNaN(val.getTime())) return val.toISOString().slice(0, 10);
+      if (typeof val === 'number' && isFinite(val)) {
+        const dt = new Date(Math.floor(val - 25569) * 86400 * 1000);
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      const str = String(val).trim();
+      const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      return str;
+    }
+
+    // =========================================================================
+    // 2. DEFAULT SAMPLE DATA, STATE & CHART COLORS
+    // =========================================================================
+    function buildDefaultRawRows() {
+      const dates = [
+        '2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06','2026-12-07',
+        '2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12','2026-12-13','2026-12-14',
+        '2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20','2026-12-21'
+      ];
+      const unitsSpec = [
+        { u:'976',  r:'Greater Cairo', a:'وسام محمود حسن رضوان يوسف', net:302, stu:306, tk:5, fbb:18,  vf:16,  ont:1,  air4g:0, air:0, mifi:0, vdsl:0,  coll:52206   },
+        { u:'2319', r:'Greater Cairo', a:'حسين محمود محمد أبو بكر',   net:201, stu:23,  tk:0, fbb:76,  vf:68,  ont:45, air4g:4, air:3, mifi:3, vdsl:12, coll:645270  },
+        { u:'2318', r:'Greater Cairo', a:'مدحت رضوان علي الصبور',     net:185, stu:90,  tk:2, fbb:115, vf:112, ont:60, air4g:5, air:4, mifi:3, vdsl:14, coll:788212  },
+        { u:'2347', r:'Greater Cairo', a:'محمد المغازي عبد العليم',   net:170, stu:85,  tk:2, fbb:110, vf:108, ont:50, air4g:4, air:3, mifi:3, vdsl:12, coll:794741  },
+        { u:'582',  r:'Greater Cairo', a:'تامر سعد محمد علي',         net:148, stu:72,  tk:1, fbb:92,  vf:90,  ont:45, air4g:2, air:1, mifi:0, vdsl:10, coll:533392  },
+        { u:'627',  r:'Greater Cairo', a:'ياسر محمود السيد',          net:134, stu:55,  tk:1, fbb:84,  vf:82,  ont:40, air4g:0, air:0, mifi:0, vdsl:8,  coll:328444  },
+        { u:'2346', r:'Greater Cairo', a:'عمر فؤاد حسن',              net:112, stu:40,  tk:1, fbb:76,  vf:74,  ont:32, air4g:0, air:0, mifi:0, vdsl:6,  coll:534200  },
+        { u:'2357', r:'Greater Cairo', a:'مصطفى صلاح عبد الحميد',     net:96,  stu:35,  tk:0, fbb:68,  vf:66,  ont:26, air4g:0, air:0, mifi:0, vdsl:5,  coll:412859  },
+        { u:'526',  r:'Greater Cairo', a:'شريف عادل رمضان',           net:82,  stu:28,  tk:0, fbb:56,  vf:55,  ont:22, air4g:0, air:0, mifi:0, vdsl:4,  coll:394200  },
+        { u:'241',  r:'Greater Cairo', a:'وائل محمد حسين',            net:68,  stu:20,  tk:0, fbb:46,  vf:46,  ont:18, air4g:0, air:0, mifi:0, vdsl:4,  coll:312450  },
+        { u:'2354', r:'Greater Cairo', a:'هشام عبد الله فوزي',        net:52,  stu:15,  tk:0, fbb:34,  vf:34,  ont:14, air4g:0, air:0, mifi:0, vdsl:3,  coll:295600  },
+        { u:'2187', r:'Greater Cairo', a:'علاء الدين حسن',            net:44,  stu:12,  tk:0, fbb:30,  vf:30,  ont:14, air4g:0, air:0, mifi:0, vdsl:3,  coll:284120  },
+        { u:'2356', r:'Greater Cairo', a:'مجدي صلاح عبد المنعم',      net:36,  stu:10,  tk:0, fbb:24,  vf:23,  ont:12, air4g:0, air:0, mifi:0, vdsl:2,  coll:268450  },
+        { u:'825',  r:'Greater Cairo', a:'كريم محمد فؤاد',            net:28,  stu:8,   tk:0, fbb:14,  vf:14,  ont:10, air4g:0, air:0, mifi:0, vdsl:2,  coll:142620  },
+        { u:'FTTH', r:'Greater Cairo', a:'0',                         net:18,  stu:4,   tk:0, fbb:10,  vf:10,  ont:11, air4g:0, air:0, mifi:0, vdsl:1,  coll:1432016 },
+        { u:'487',  r:'Alexandria & Delta', a:'محمد أحمد بدر محمد جعفر',  net:298, stu:14,  tk:1,  fbb:144, vf:144, ont:110, air4g:12, air:9, mifi:6, vdsl:28, coll:109990 },
+        { u:'2348', r:'Alexandria & Delta', a:'أحمد مصطفى حامد الشحات',   net:255, stu:132, tk:0,  fbb:127, vf:127, ont:72,  air4g:8,  air:6, mifi:4, vdsl:25, coll:461929 },
+        { u:'597',  r:'Alexandria & Delta', a:'هادي أحمد علي عبده',        net:140, stu:364, tk:13, fbb:98,  vf:79,  ont:11,  air4g:1,  air:1, mifi:0, vdsl:22, coll:175320 },
+        { u:'231',  r:'Alexandria & Delta', a:'سعيد جاد الله المليجي',     net:155, stu:367, tk:1,  fbb:69,  vf:62,  ont:50,  air4g:3,  air:2, mifi:1, vdsl:18, coll:93636  },
+        { u:'832',  r:'Alexandria & Delta', a:'محمود أسامة الخضري',       net:95,  stu:312, tk:7,  fbb:86,  vf:86,  ont:14,  air4g:1,  air:1, mifi:0, vdsl:16, coll:137214 },
+        { u:'2316', r:'Alexandria & Delta', a:'مسعود أنيس خليفة',         net:110, stu:148, tk:2,  fbb:36,  vf:36,  ont:16,  air4g:1,  air:1, mifi:0, vdsl:14, coll:251946 },
+        { u:'768',  r:'Alexandria & Delta', a:'أحمد محمد عزت رزق',        net:134, stu:76,  tk:3,  fbb:9,   vf:8,   ont:1,   air4g:0,  air:0, mifi:0, vdsl:12, coll:70719  },
+        { u:'910',  r:'Alexandria & Delta', a:'رامي فتحي عبد السلام',     net:82,  stu:45,  tk:2,  fbb:42,  vf:40,  ont:18,  air4g:1,  air:0, mifi:0, vdsl:8,  coll:115420 },
+        { u:'911',  r:'Alexandria & Delta', a:'محمود شريف عبده',          net:75,  stu:38,  tk:1,  fbb:35,  vf:34,  ont:15,  air4g:0,  air:0, mifi:0, vdsl:6,  coll:98310  },
+        { u:'912',  r:'Alexandria & Delta', a:'طارق حسن مصطفى',           net:64,  stu:22,  tk:0,  fbb:28,  vf:27,  ont:12,  air4g:0,  air:0, mifi:0, vdsl:5,  coll:85200  },
+        { u:'469',  r:'Upper Egypt & Canal', a:'أيمن حسام أبو بكر حامد', net:213, stu:12,  tk:1,  fbb:91, vf:91, ont:74, air4g:2, air:1, mifi:1, vdsl:8, coll:134535 },
+        { u:'1894', r:'Upper Egypt & Canal', a:'حسين محمود محمد حسن',    net:165, stu:210, tk:12, fbb:68, vf:68, ont:52, air4g:0, air:0, mifi:0, vdsl:5, coll:100003 },
+        { u:'251',  r:'Upper Egypt & Canal', a:'محمد حسن علي سليمان',    net:145, stu:530, tk:18, fbb:22, vf:22, ont:28, air4g:0, air:0, mifi:0, vdsl:3, coll:50694  },
+        { u:'2341', r:'Upper Egypt & Canal', a:'باسم محمد عبد التواب',   net:118, stu:185, tk:14, fbb:48, vf:48, ont:34, air4g:0, air:0, mifi:0, vdsl:4, coll:62400  },
+        { u:'1895', r:'Upper Egypt & Canal', a:'سعد أحمد عبد القوي',     net:96,  stu:220, tk:15, fbb:36, vf:36, ont:26, air4g:0, air:0, mifi:0, vdsl:3, coll:48534  },
+        { u:'2345', r:'Upper Egypt & Canal', a:'عمرو صلاح الدين',        net:78,  stu:260, tk:12, fbb:28, vf:28, ont:18, air4g:0, air:0, mifi:0, vdsl:2, coll:42927  },
+        { u:'1893', r:'Upper Egypt & Canal', a:'محمود علي محمود',        net:64,  stu:190, tk:10, fbb:24, vf:23, ont:16, air4g:0, air:0, mifi:0, vdsl:1, coll:38420  },
+        { u:'758',  r:'Upper Egypt & Canal', a:'حسام وجيه نزيه',         net:52,  stu:140, tk:6,  fbb:18, vf:18, ont:12, air4g:0, air:0, mifi:0, vdsl:1, coll:34120  },
+        { u:'768',  r:'Upper Egypt & Canal', a:'علي منصور منصور',        net:42,  stu:80,  tk:3,  fbb:14, vf:14, ont:10, air4g:0, air:0, mifi:0, vdsl:1, coll:30719  },
+        { u:'825',  r:'Upper Egypt & Canal', a:'أحمد محمد أحمد علي',     net:34,  stu:45,  tk:1,  fbb:11, vf:11, ont:8,  air4g:0, air:0, mifi:0, vdsl:1, coll:28410  },
+        { u:'813',  r:'Upper Egypt & Canal', a:'إسلام علي عبد الفتاح',   net:28,  stu:25,  tk:1,  fbb:6,  vf:6,  ont:5,  air4g:0, air:0, mifi:0, vdsl:1, coll:26515  },
+        { u:'596',  r:'Upper Egypt & Canal', a:'مصطفى عبد العاطي',       net:20,  stu:2,   tk:0,  fbb:4,  vf:4,  ont:4,  air4g:0, air:0, mifi:0, vdsl:0, coll:25720  }
+      ];
+
+      return unitsSpec.map((s, i) => ({
+        date: dates[i % dates.length],
+        region: s.r,
+        unit: s.u,
+        agent: s.a,
+        totalMobile: s.net + s.stu + s.tk,
+        totalFbb: s.fbb,
+        vf: s.vf,
+        students: s.stu,
+        tkafol: s.tk,
+        ont: s.ont,
+        weAir4g: s.air4g,
+        weAir: s.air,
+        mifi: s.mifi,
+        vdsl: s.vdsl,
+        collections: s.coll
+      }));
+    }
+
+    let appState = {
+      rawRows: buildDefaultRawRows(),
+      sourceInfo: 'لم يتم التحديث بعد',
+      isUploaded: false
+    };
+
+    let activeRegion = 'ALL';
+    let empSearchQuery = '';
+    let sharedUploadPin = '';
+
+    const DEFAULT_CHART_COLORS = {
+      donutVoice: ['#7B3F9B', '#34D399', '#A855F7'],
+      donutFbb: ['#22D3EE', '#7B3F9B', '#F59E0B'],
+      ont: ['#7B3F9B', '#7B3F9B', '#7B3F9B'],
+      vdsl: ['#34D399', '#34D399', '#34D399'],
+      fbbReg: ['#7B3F9B', '#7B3F9B', '#7B3F9B'],
+      vfReg: ['#34D399', '#34D399', '#34D399'],
+      fbbTotal: ['#7B3F9B'],
+      vfTotal: ['#34D399'],
+      collection: ['#7B3F9B', '#A855F7', '#34D399'],
+      lineNet: '#A855F7',
+      lineFbb: '#22D3EE'
+    };
+
+    let chartColors = JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS));
+
+    let cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine;
+    let chartsInitialized = false;
+
+    Chart.defaults.font.family = "'Cairo', sans-serif";
+    Chart.defaults.color = '#CBD5E1';
+    Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(11, 6, 20, 0.96)';
+    Chart.defaults.plugins.tooltip.borderColor = '#7B3F9B';
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+    Chart.defaults.plugins.tooltip.cornerRadius = 10;
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.rtl = true;
+
+    // =========================================================================
+    // 2B. TEXT / NUMBER COLORS PERSISTENCE HELPERS
+    // =========================================================================
+    function getTextColors() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_TEXT_COLORS) || '{}'); } catch { return {}; }
+    }
+
+    function saveTextColors(obj) {
+      try { localStorage.setItem(STORAGE_KEY_TEXT_COLORS, JSON.stringify(obj || {})); } catch (_) {}
+    }
+
+    function applyTextColors() {
+      const colors = getTextColors();
+      document.querySelectorAll('[data-text-color-key]').forEach(el => {
+        const key = el.getAttribute('data-text-color-key');
+        if (colors[key]) {
+          el.style.color = colors[key];
+        } else {
+          el.style.color = '';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 3. GITHUB CONFIG & CLOUD SYNC (data.json)
+    // =========================================================================
+    function getGhConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG) || '{}');
+        return {
+          repo: (cfg.repo || DEFAULT_GH_REPO).trim(),
+          token: (cfg.token || '').trim(),
+          pin: (cfg.pin || '').trim()
+        };
+      } catch {
+        return { repo: DEFAULT_GH_REPO, token: '', pin: '' };
+      }
+    }
+
+    function saveGhConfig(cfg) {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify({
+          repo: (cfg.repo || DEFAULT_GH_REPO).trim(),
+          token: (cfg.token || '').trim(),
+          pin: (cfg.pin || '').trim()
+        }));
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+
+    function getEffectivePin() {
+      const cfg = getGhConfig();
+      return (cfg.pin || sharedUploadPin || '').trim();
+    }
+
+    function saveDataToLocalStorage(payload) {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('localStorage save warning:', err);
+      }
+    }
+
+    async function pushDataToGitHub(payloadObj) {
+      const cfg = getGhConfig();
+      if (!cfg.token || !cfg.repo) return { skipped: true };
+
+      const cleanRepo = cfg.repo.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/|\/$/g, '');
+      const apiUrl = `https://api.github.com/repos/${cleanRepo}/contents/${DATA_FILE_NAME}`;
+      const headers = {
+        'Authorization': `token ${cfg.token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      };
+
+      let existingSha = null;
+      try {
+        const getRes = await fetch(`${apiUrl}?ref=main&t=${Date.now()}`, { headers, cache: 'no-store' });
+        if (getRes.ok) {
+          const getJson = await getRes.json();
+          existingSha = getJson.sha || null;
+        }
+      } catch (e) {
+        console.warn('SHA lookup failed:', e);
+      }
+
+      const body = {
+        message: `Auto-update ${DATA_FILE_NAME} (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`,
+        content: utf8ToBase64(JSON.stringify(payloadObj)),
+        branch: 'main'
+      };
+      if (existingSha) body.sha = existingSha;
+
+      const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || `GitHub HTTP ${putRes.status}`);
+      }
+      return { ok: true };
+    }
+
+    let colorSyncTimer = null;
+    function scheduleColorSyncToGitHub() {
+      const payload = {
+        version: 2,
+        mode: 'monthly',
+        updatedAt: new Date().toISOString(),
+        sourceInfo: appState.sourceInfo,
+        isUploadedData: appState.isUploaded,
+        rawRows: appState.rawRows,
+        uploadPin: getEffectivePin(),
+        textColors: getTextColors(),
+        chartColors: JSON.parse(JSON.stringify(chartColors))
+      };
+      saveDataToLocalStorage(payload);
+
+      const cfg = getGhConfig();
+      if (!cfg.token) return;
+      if (colorSyncTimer) clearTimeout(colorSyncTimer);
+      colorSyncTimer = setTimeout(async () => {
+        try {
+          await pushDataToGitHub(payload);
+        } catch (err) {
+          console.warn('Background color sync failed:', err);
+        }
+      }, 900);
+    }
+
+    async function loadPersistedData() {
+      const applyLoadedPayload = (data) => {
+        if (!data || typeof data !== 'object') return false;
+        if (Array.isArray(data.rawRows) && data.rawRows.length) {
+          appState = {
+            rawRows: data.rawRows,
+            sourceInfo: data.sourceInfo || 'لم يتم التحديث بعد',
+            isUploaded: true
+          };
+        }
+        if (typeof data.uploadPin === 'string') {
+          sharedUploadPin = data.uploadPin.trim();
+        }
+        if (data.textColors && typeof data.textColors === 'object') {
+          saveTextColors(data.textColors);
+        }
+        if (data.chartColors && typeof data.chartColors === 'object') {
+          chartColors = { ...JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS)), ...data.chartColors };
+        }
+        applyTextColors();
+        return true;
+      };
+
+      try {
+        const res = await fetch(`./${DATA_FILE_NAME}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const remoteData = await res.json();
+          if (applyLoadedPayload(remoteData)) {
+            saveDataToLocalStorage(remoteData);
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const localStr = localStorage.getItem(STORAGE_KEY_DATA);
+        if (localStr) {
+          const localData = JSON.parse(localStr);
+          applyLoadedPayload(localData);
+        }
+      } catch (err) {
+        console.warn('localStorage load failed:', err);
+      }
+    }
+
+    function updateLandingTimestamp() {
+      const el = document.getElementById('landingMonthlyTime');
+      if (el) el.textContent = appState.sourceInfo;
+    }
+
+    // =========================================================================
+    // 4. VIEW SWITCHING (LANDING <-> MONTHLY DASHBOARD)
+    // =========================================================================
+    function openMonthlyDashboard() {
+      activeRegion = 'ALL';
+      empSearchQuery = '';
+      const searchEl = document.getElementById('empSearchInput');
+      if (searchEl) searchEl.value = '';
+      document.querySelectorAll('#regionFilters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.region === 'ALL'));
+
+      document.getElementById('landingScreen').classList.add('hidden');
+      document.getElementById('dashboardScreen').classList.remove('hidden');
+
+      if (!chartsInitialized) {
+        initCharts();
+        chartsInitialized = true;
+      }
+      renderDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHome() {
+      if (isEditMode) toggleInlineEditMode(false);
+      updateLandingTimestamp();
+      document.getElementById('dashboardScreen').classList.add('hidden');
+      document.getElementById('landingScreen').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('btnOpenMonthly').addEventListener('click', openMonthlyDashboard);
+    document.getElementById('btnGoHome').addEventListener('click', goHome);
+
+    // =========================================================================
+    // 5. SECRET TRIPLE-CLICK ON "WE" LOGO, INLINE EDIT MODE & ADMIN MODAL
+    // =========================================================================
+    let isEditMode = false;
+    let weClickCount = 0;
+    let weClickTimer = null;
+
+    function getSavedTexts() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_TEXTS) || '{}'); } catch { return {}; }
+    }
+
+    function saveEditableTexts() {
+      const saved = {};
+      document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
+        saved[el.dataset.editId] = el.textContent.trim();
+      });
+      try { localStorage.setItem(STORAGE_KEY_TEXTS, JSON.stringify(saved)); } catch (_) {}
+    }
+
+    function loadEditableTexts() {
+      const saved = getSavedTexts();
+      document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
+        const key = el.dataset.editId;
+        if (saved[key] !== undefined && saved[key] !== '') el.textContent = saved[key];
+      });
+    }
+
+    function toggleInlineEditMode(forceState) {
+      isEditMode = typeof forceState === 'boolean' ? forceState : !isEditMode;
+      document.body.classList.toggle('edit-mode-active', isEditMode);
+      const toggleBtn = document.getElementById('btnToggleInlineEdit');
+      if (toggleBtn) toggleBtn.textContent = isEditMode ? 'حفظ وإغلاق التعديل' : 'تفعيل التعديل';
+
+      document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
+        if (isEditMode) {
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+        } else {
+          el.removeAttribute('contenteditable');
+        }
+      });
+
+      if (isEditMode) showToast('✏️ وضع تعديل العناوين مفعّل — اضغط على أي عنوان لتعديله');
+      else { saveEditableTexts(); showToast('تم حفظ التعديلات وإغلاق وضع التعديل ✓'); }
+    }
+
+    function openAdminSettingsModal() {
+      const cfg = getGhConfig();
+      document.getElementById('ghRepoInput').value = cfg.repo || DEFAULT_GH_REPO;
+      document.getElementById('ghTokenInput').value = cfg.token || '';
+      document.getElementById('uploadPinInput').value = cfg.pin || sharedUploadPin || '';
+      document.getElementById('ghConfigStatus').textContent = cfg.token
+        ? '🟢 متصل بالتحديث الأوتوماتيك'
+        : '⚪ غير مربوط بـ Token بعد';
+      document.getElementById('adminSettingsModal').classList.add('open');
+    }
+
+    function handleLogoTripleClick() {
+      weClickCount++;
+      if (weClickTimer) clearTimeout(weClickTimer);
+      if (weClickCount >= 3) {
+        weClickCount = 0;
+        if (isEditMode) toggleInlineEditMode(false);
+        else openAdminSettingsModal();
+        return;
+      }
+      weClickTimer = setTimeout(() => { weClickCount = 0; }, 600);
+    }
+
+    document.getElementById('weLogoBtn').addEventListener('click', handleLogoTripleClick);
+    document.getElementById('weLogoLanding').addEventListener('click', handleLogoTripleClick);
+    document.getElementById('btnLandingAdmin').addEventListener('click', openAdminSettingsModal);
+
+    document.getElementById('closeAdminModalBtn').addEventListener('click', () => {
+      document.getElementById('adminSettingsModal').classList.remove('open');
+    });
+    document.getElementById('btnToggleInlineEdit').addEventListener('click', () => {
+      document.getElementById('adminSettingsModal').classList.remove('open');
+      toggleInlineEditMode();
+    });
+    document.getElementById('btnResetTextColors').addEventListener('click', () => {
+      saveTextColors({});
+      chartColors = JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS));
+      applyTextColors();
+      if (chartsInitialized) renderDashboard();
+      scheduleColorSyncToGitHub();
+      showToast('تمت إعادة ضبط ألوان الأرقام والشارتات للافتراضي ✓');
+    });
+    document.getElementById('btnSaveGhConfig').addEventListener('click', () => {
+      const newPin = document.getElementById('uploadPinInput').value.trim();
+      sharedUploadPin = newPin;
+      saveGhConfig({
+        repo: document.getElementById('ghRepoInput').value.trim() || DEFAULT_GH_REPO,
+        token: document.getElementById('ghTokenInput').value.trim(),
+        pin: newPin
+      });
+      scheduleColorSyncToGitHub();
+      document.getElementById('ghConfigStatus').textContent = document.getElementById('ghTokenInput').value.trim()
+        ? '🟢 تم الحفظ — التحديث الأوتوماتيك جاهز'
+        : '⚪ تم الحفظ بدون Token';
+      showToast('تم حفظ إعدادات التحديث الأوتوماتيك بنجاح ✓');
+    });
+    document.getElementById('btnClearGhConfig').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_CONFIG);
+      document.getElementById('ghTokenInput').value = '';
+      document.getElementById('uploadPinInput').value = '';
+      sharedUploadPin = '';
+      document.getElementById('ghConfigStatus').textContent = '⚪ تم مسح الإعدادات';
+      showToast('تم مسح إعدادات GitHub بنجاح ✓');
+    });
+
+    document.addEventListener('input', (e) => {
+      if (isEditMode && e.target?.classList?.contains('editable-text')) saveEditableTexts();
+    });
+    document.addEventListener('blur', (e) => {
+      if (isEditMode && e.target?.classList?.contains('editable-text')) saveEditableTexts();
+    }, true);
+
+    // =========================================================================
+    // 6. CHART.JS PLUGINS & RENDERING
+    // =========================================================================
+    const doughnutLabelPlugin = {
+      id: 'doughnutLabelPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const customColors = getTextColors();
+        const labelColor = customColors[chart.canvas.id] || '#FFFFFF';
+        const ds = chart.data.datasets[0];
+        const total = ds.data.reduce((a, b) => a + b, 0) || 1;
+        chart.getDatasetMeta(0).data.forEach((arc, i) => {
+          const val = ds.data[i];
+          if (!val) return;
+          const pct = ((val / total) * 100).toFixed(1);
+          const pos = arc.tooltipPosition();
+          ctx.save();
+          ctx.fillStyle = labelColor;
+          ctx.font = "800 12px 'Cairo', sans-serif";
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmt(val), pos.x, pos.y - 7);
+          ctx.font = "700 11px 'Cairo', sans-serif";
+          ctx.fillStyle = customColors[chart.canvas.id] || '#FDE68A';
+          ctx.fillText(`(${pct}%)`, pos.x, pos.y + 9);
+          ctx.restore();
+        });
+      }
+    };
+
+    const groupedBarInsideLabelPlugin = {
+      id: 'groupedBarInsideLabelPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const customColors = getTextColors();
+        const topColor = customColors[chart.canvas.id] || '#FFFFFF';
+        const insideTexts = chart.config.options._insideTexts || [];
+        chart.data.datasets.forEach((ds, di) => {
+          chart.getDatasetMeta(di).data.forEach((bar, idx) => {
+            const val = ds.data[idx];
+            if (val === null || val === undefined) return;
+            ctx.save();
+            ctx.fillStyle = topColor;
+            ctx.font = "800 12px 'Cairo', sans-serif";
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(fmt(val), bar.x, bar.y - 4);
+            ctx.restore();
+
+            const label = insideTexts[di];
+            const barH = Math.abs(bar.base - bar.y);
+            if (label && barH >= 14) {
+              ctx.save();
+              ctx.fillStyle = di === 1 ? '#0F0A19' : '#FFFFFF';
+              ctx.font = barH < 24 ? "800 9px 'Cairo', sans-serif" : "800 11px 'Cairo', sans-serif";
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(label, bar.x, (bar.y + bar.base) / 2);
+              ctx.restore();
+            }
+          });
+        });
+      }
+    };
+
+    const horizBarLabelPlugin = {
+      id: 'horizBarLabelPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const customColors = getTextColors();
+        const labelColor = customColors[chart.canvas.id] || '#F8FAFC';
+        chart.data.datasets.forEach((ds, di) => {
+          chart.getDatasetMeta(di).data.forEach((bar, idx) => {
+            ctx.save();
+            ctx.fillStyle = labelColor;
+            ctx.font = "800 12px 'Cairo', sans-serif";
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${fmt(ds.data[idx])} ج.م`, bar.x + 8, bar.y);
+            ctx.restore();
+          });
+        });
+      }
+    };
+
+    const linePointLabelPlugin = {
+      id: 'linePointLabelPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const customColors = getTextColors();
+        const labelColor = customColors[chart.canvas.id] || '#FDE68A';
+        chart.data.datasets.forEach((ds, di) => {
+          chart.getDatasetMeta(di).data.forEach((pt, idx) => {
+            ctx.save();
+            ctx.fillStyle = labelColor;
+            ctx.font = "800 11px 'Cairo', sans-serif";
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(fmt(ds.data[idx]), pt.x, pt.y - 8);
+            ctx.restore();
+          });
+        });
+      }
+    };
+
+    function getFilteredRawRows() {
+      const rows = appState.rawRows || [];
+      return activeRegion === 'ALL' ? rows : rows.filter(r => r.region === activeRegion);
+    }
+
+    function aggregateByRegion(rows) {
+      const map = {};
+      REGIONS.forEach(reg => {
+        map[reg] = { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 };
+      });
+      rows.forEach(r => {
+        if (!map[r.region]) map[r.region] = { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 };
+        const m = map[r.region];
+        m.collections += r.collections;
+        m.totalMobile += r.totalMobile;
+        m.students += r.students;
+        m.tkafol += r.tkafol;
+        m.netVoice += (r.totalMobile - r.students - r.tkafol);
+        m.fbb += r.totalFbb;
+        m.vf += r.vf;
+        m.vdsl += r.vdsl;
+        m.devices += calcTotalDevices(r);
+      });
+      return map;
+    }
+
+    function aggregateByKey(rows, keyField) {
+      const map = {};
+      rows.forEach(r => {
+        const key = String(r[keyField] ?? '').trim() || '0';
+        if (!map[key]) {
+          map[key] = { name: key, regions: new Set(), tkafol:0, students:0, totalMobile:0, totalFbb:0, vf:0, vdsl:0, devices:0, collections:0 };
+        }
+        const g = map[key];
+        if (r.region) g.regions.add(r.region);
+        g.tkafol += r.tkafol;
+        g.students += r.students;
+        g.totalMobile += r.totalMobile;
+        g.totalFbb += r.totalFbb;
+        g.vf += r.vf;
+        g.vdsl += r.vdsl;
+        g.devices += calcTotalDevices(r);
+        g.collections += r.collections;
+      });
+
+      const list = Object.values(map).map(g => {
+        const netMobile = g.totalMobile - g.students - g.tkafol;
+        const priority = g.totalFbb + netMobile;
+        const regionArr = Array.from(g.regions);
+        return {
+          ...g, netMobile, priority,
+          regionsList: regionArr,
+          regionLabel: regionArr.join(' + ') || '-',
+          isZero: g.name === '0' || g.name === '' || g.name.toLowerCase() === 'ftth'
+        };
+      });
+
+      list.sort((a, b) => {
+        if (a.isZero && !b.isZero) return 1;
+        if (!a.isZero && b.isZero) return -1;
+        if (b.priority !== a.priority) return b.priority - a.priority;
+        return b.collections - a.collections;
+      });
+      return list;
+    }
+
+    function renderDashboard() {
+      const filteredRows = getFilteredRawRows();
+      const regMap = aggregateByRegion(filteredRows);
+      const totals = Object.values(regMap).reduce((acc, m) => {
+        acc.collections += m.collections; acc.totalMobile += m.totalMobile; acc.students += m.students;
+        acc.tkafol += m.tkafol; acc.netVoice += m.netVoice; acc.fbb += m.fbb; acc.vf += m.vf;
+        acc.vdsl += m.vdsl; acc.devices += m.devices;
+        return acc;
+      }, { collections:0, totalMobile:0, students:0, tkafol:0, netVoice:0, fbb:0, vf:0, vdsl:0, devices:0 });
+
+      const vfPct = totals.fbb ? ((totals.vf / totals.fbb) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('headerSubtitle').textContent = appState.sourceInfo;
+
+      document.getElementById('kpiCollections').textContent = fmt(totals.collections);
+      document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL'
+        ? 'ج.م • إجمالي تحصيل الإدارات'
+        : `ج.م • ${activeRegion}`;
+
+      document.getElementById('kpiNetVoice').textContent = fmt(totals.netVoice);
+      document.getElementById('kpiNetVoiceSub').textContent =
+        `قبل الخصم: ${fmt(totals.totalMobile)} • طلبة: ${fmt(totals.students)} • تكافل: ${fmt(totals.tkafol)}`;
+
+      document.getElementById('kpiFbb').textContent = fmt(totals.fbb);
+      document.getElementById('kpiFbbSub').textContent = `عقود VF: ${fmt(totals.vf)} بنسبة ${vfPct}%`;
+
+      document.getElementById('kpiStuTkafol').textContent = fmt(totals.students + totals.tkafol);
+      document.getElementById('kpiStuTkafolSub').textContent = `الطلبة: ${fmt(totals.students)} • التكافل: ${fmt(totals.tkafol)}`;
+
+      document.getElementById('sumOntDevices').textContent = fmt(totals.devices);
+      document.getElementById('sumVdsl').textContent = fmt(totals.vdsl);
+      document.getElementById('sumOntVdsl').textContent = `${fmt(totals.devices + totals.vdsl)} جهاز`;
+      document.getElementById('totalFbbVfSub').textContent = `نسبة التحويل: ${vfPct}%`;
+
+      const unitsList = aggregateByKey(filteredRows, 'unit');
+      const empList = aggregateByKey(filteredRows, 'agent');
+      renderTable('unitsTableBody', unitsList, 'unitsCountBadge', 'وحدة', true);
+      const q = empSearchQuery.trim().toLowerCase();
+      const empFiltered = q
+        ? empList.filter(e => e.name.toLowerCase().includes(q) || e.regionLabel.toLowerCase().includes(q))
+        : empList;
+      renderTable('empTableBody', empFiltered, 'empCountBadge', 'موظف', false);
+
+      applyTextColors();
+      if (chartsInitialized) updateCharts(regMap, filteredRows);
+    }
+
+    function renderTable(tbodyId, list, badgeId, unitWord, isUnitTable) {
+      const tbody = document.getElementById(tbodyId);
+      document.getElementById(badgeId).textContent = `${list.length} ${unitWord}`;
+      const prefix = isUnitTable ? 't1' : 't2';
+      tbody.innerHTML = list.map((item, idx) => {
+        const rank = item.isZero ? '—' : idx + 1;
+        let rowCls = 'hover:bg-purple-500/[0.08] transition-colors', badgeHtml = '';
+        if (item.isZero) rowCls += ' row-zero';
+        else if (idx < 3) { rowCls += ' row-top3'; badgeHtml = `<span class="rank-badge badge-top3">Top 3 ★</span>`; }
+        else if (idx < 10) { rowCls += ' row-top10'; badgeHtml = `<span class="rank-badge badge-top10">Top 10</span>`; }
+
+        const displayName = isUnitTable ? `وحدة ${item.name}` : item.name;
+        const multiNote = (activeRegion === 'ALL' && item.regionsList.length > 1)
+          ? `<div class="multi-region-note">ملحوظة: عملت في أكثر من إدارة (${item.regionsList.join(' + ')})</div>` : '';
+
+        const regStyle = item.regionLabel === 'Greater Cairo'
+          ? 'bg-purple-500/15 text-purple-200 border-purple-400/30'
+          : item.regionLabel === 'Alexandria & Delta'
+          ? 'bg-emerald-500/15 text-we-green border-emerald-400/30'
+          : 'bg-cyan-500/15 text-we-cyan border-cyan-400/30';
+
+        return `
+          <tr class="${rowCls}">
+            <td class="py-2.5 px-2.5 font-extrabold text-we-muted">${rank}</td>
+            <td class="py-2.5 px-2.5 name-cell font-extrabold text-white"><div class="name-cell-inner"><span>${displayName}</span>${badgeHtml}</div></td>
+            <td class="py-2.5 px-2.5"><span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${regStyle}">${item.regionLabel}</span>${multiNote}</td>
+            <td class="py-2.5 px-2.5 font-black text-we-cyan" data-text-color-key="${prefix}_priority" title="دبل كليك لتغيير لون الأرقام">${fmt(item.priority)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-slate-300" data-text-color-key="${prefix}_tkafol" title="دبل كليك لتغيير لون الأرقام">${fmt(item.tkafol)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-we-gold" data-text-color-key="${prefix}_students" title="دبل كليك لتغيير لون الأرقام">${fmt(item.students)}</td>
+            <td class="py-2.5 px-2.5 font-extrabold text-we-green" data-text-color-key="${prefix}_netMobile" title="دبل كليك لتغيير لون الأرقام">${fmt(item.netMobile)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-white" data-text-color-key="${prefix}_totalMobile" title="دبل كليك لتغيير لون الأرقام">${fmt(item.totalMobile)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-we-lightPurple" data-text-color-key="${prefix}_totalFbb" title="دبل كليك لتغيير لون الأرقام">${fmt(item.totalFbb)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-we-cyan" data-text-color-key="${prefix}_vf" title="دبل كليك لتغيير لون الأرقام">${fmt(item.vf)}</td>
+            <td class="py-2.5 px-2.5 font-bold text-white" data-text-color-key="${prefix}_devices" title="دبل كليك لتغيير لون الأرقام">${fmt(item.devices)}</td>
+            <td class="py-2.5 px-2.5 font-extrabold text-we-gold" data-text-color-key="${prefix}_collections" title="دبل كليك لتغيير لون الأرقام">${fmt(item.collections)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function initCharts() {
+      cDonutVoice = new Chart(document.getElementById('donutVoiceChart'), {
+        type: 'doughnut', plugins: [doughnutLabelPlugin],
+        data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutVoice], borderColor: '#1A102A', borderWidth: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
+      });
+
+      cDonutFbb = new Chart(document.getElementById('donutFbbChart'), {
+        type: 'doughnut', plugins: [doughnutLabelPlugin],
+        data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutFbb], borderColor: '#1A102A', borderWidth: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
+      });
+
+      cOntVdsl = new Chart(document.getElementById('ontVdslChart'), {
+        type: 'bar', plugins: [groupedBarInsideLabelPlugin],
+        data: {
+          labels: REGIONS,
+          datasets: [
+            { label: 'إجمالي الأجهزة ONT', data: [0,0,0], backgroundColor: [...chartColors.ont], borderRadius: 8 },
+            { label: 'أجهزة VDSL', data: [0,0,0], backgroundColor: [...chartColors.vdsl], borderRadius: 8 }
+          ]
+        },
+        options: {
+          _insideTexts: ['ONT', 'VDSL'], responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
+          plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
+        }
+      });
+
+      cFbbVfReg = new Chart(document.getElementById('fbbVfRegionChart'), {
+        type: 'bar', plugins: [groupedBarInsideLabelPlugin],
+        data: {
+          labels: REGIONS,
+          datasets: [
+            { label: 'Total FBB', data: [0,0,0], backgroundColor: [...chartColors.fbbReg], borderRadius: 8 },
+            { label: 'VF', data: [0,0,0], backgroundColor: [...chartColors.vfReg], borderRadius: 8 }
+          ]
+        },
+        options: {
+          _insideTexts: ['FBB', 'VF'], responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
+          plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
+        }
+      });
+
+      cFbbVfTotal = new Chart(document.getElementById('fbbVfTotalChart'), {
+        type: 'bar', plugins: [groupedBarInsideLabelPlugin],
+        data: {
+          labels: ['إجمالي الـ 3 إدارات معاً'],
+          datasets: [
+            { label: 'Total FBB', data: [0], backgroundColor: [...chartColors.fbbTotal], borderRadius: 10, barThickness: 54 },
+            { label: 'VF', data: [0], backgroundColor: [...chartColors.vfTotal], borderRadius: 10, barThickness: 54 }
+          ]
+        },
+        options: {
+          _insideTexts: ['FBB', 'VF'], responsive: true, maintainAspectRatio: false, layout: { padding: { top: 26 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 12, weight: 'bold' } } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
+          plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } }
+        }
+      });
+
+      cCollection = new Chart(document.getElementById('collectionBarChart'), {
+        type: 'bar', plugins: [horizBarLabelPlugin],
+        data: { labels: REGIONS, datasets: [{ label: 'التحصيل (ج.م)', data: [0,0,0], backgroundColor: [...chartColors.collection], borderRadius: 8, barThickness: 30 }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 105, left: 6 } },
+          scales: { x: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8', callback: v => (v / 1e6).toFixed(1) + 'M' } }, y: { grid: { display: false }, ticks: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      cDailyNetLine = new Chart(document.getElementById('dailyNetLineChart'), {
+        type: 'line', plugins: [linePointLabelPlugin],
+        data: { labels: [], datasets: [{ label: 'صافي خطوط الموبايل', data: [], borderColor: chartColors.lineNet, backgroundColor: 'rgba(168, 85, 247, 0.22)', borderWidth: 2.8, fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#F59E0B', pointBorderColor: '#1A102A', pointBorderWidth: 2 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 26, right: 12, left: 12 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10 }, maxRotation: 45 } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      cDailyFbbLine = new Chart(document.getElementById('dailyFbbLineChart'), {
+        type: 'line', plugins: [linePointLabelPlugin],
+        data: { labels: [], datasets: [{ label: 'خطوط FBB', data: [], borderColor: chartColors.lineFbb, backgroundColor: 'rgba(34, 211, 238, 0.18)', borderWidth: 2.8, fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#34D399', pointBorderColor: '#1A102A', pointBorderWidth: 2 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 26, right: 12, left: 12 } },
+          scales: { x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { size: 10 }, maxRotation: 45 } }, y: { beginAtZero: true, grid: { color: 'rgba(168,85,247,0.08)' }, ticks: { color: '#94A3B8' } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const bindings = [
+        { id: 'donutVoiceChart', chart: cDonutVoice, store: ['donutVoice'] },
+        { id: 'donutFbbChart', chart: cDonutFbb, store: ['donutFbb'] },
+        { id: 'ontVdslChart', chart: cOntVdsl, store: ['ont', 'vdsl'] },
+        { id: 'fbbVfRegionChart', chart: cFbbVfReg, store: ['fbbReg', 'vfReg'] },
+        { id: 'fbbVfTotalChart', chart: cFbbVfTotal, store: ['fbbTotal', 'vfTotal'] },
+        { id: 'collectionBarChart', chart: cCollection, store: ['collection'] },
+        { id: 'dailyNetLineChart', chart: cDailyNetLine, store: ['lineNet'], isLine: true },
+        { id: 'dailyFbbLineChart', chart: cDailyFbbLine, store: ['lineFbb'], isLine: true }
+      ];
+      bindings.forEach(b => {
+        document.getElementById(b.id).addEventListener('dblclick', (evt) => openColorPopover(evt, b));
+      });
+    }
+
+    function updateCharts(regMap, filteredRows) {
+      if (!cDonutVoice) return;
+      cDonutVoice.data.datasets[0].data = REGIONS.map(r => regMap[r].netVoice);
+      cDonutVoice.data.datasets[0].backgroundColor = [...(chartColors.donutVoice || DEFAULT_CHART_COLORS.donutVoice)];
+      cDonutVoice.update();
+
+      cDonutFbb.data.datasets[0].data = REGIONS.map(r => regMap[r].fbb);
+      cDonutFbb.data.datasets[0].backgroundColor = [...(chartColors.donutFbb || DEFAULT_CHART_COLORS.donutFbb)];
+      cDonutFbb.update();
+
+      cOntVdsl.data.datasets[0].data = REGIONS.map(r => regMap[r].devices);
+      cOntVdsl.data.datasets[0].backgroundColor = [...(chartColors.ont || DEFAULT_CHART_COLORS.ont)];
+      cOntVdsl.data.datasets[1].data = REGIONS.map(r => regMap[r].vdsl);
+      cOntVdsl.data.datasets[1].backgroundColor = [...(chartColors.vdsl || DEFAULT_CHART_COLORS.vdsl)];
+      cOntVdsl.update();
+
+      cFbbVfReg.data.datasets[0].data = REGIONS.map(r => regMap[r].fbb);
+      cFbbVfReg.data.datasets[0].backgroundColor = [...(chartColors.fbbReg || DEFAULT_CHART_COLORS.fbbReg)];
+      cFbbVfReg.data.datasets[1].data = REGIONS.map(r => regMap[r].vf);
+      cFbbVfReg.data.datasets[1].backgroundColor = [...(chartColors.vfReg || DEFAULT_CHART_COLORS.vfReg)];
+      cFbbVfReg.update();
+
+      const sumFbb = REGIONS.reduce((s, r) => s + regMap[r].fbb, 0);
+      const sumVf  = REGIONS.reduce((s, r) => s + regMap[r].vf, 0);
+      cFbbVfTotal.data.datasets[0].data = [sumFbb];
+      cFbbVfTotal.data.datasets[0].backgroundColor = [...(chartColors.fbbTotal || DEFAULT_CHART_COLORS.fbbTotal)];
+      cFbbVfTotal.data.datasets[1].data = [sumVf];
+      cFbbVfTotal.data.datasets[1].backgroundColor = [...(chartColors.vfTotal || DEFAULT_CHART_COLORS.vfTotal)];
+      cFbbVfTotal.update();
+
+      const collVals = REGIONS.map(r => regMap[r].collections);
+      cCollection.options.scales.x.suggestedMax = Math.max(...collVals, 1000) * 1.28;
+      cCollection.data.datasets[0].data = collVals;
+      cCollection.data.datasets[0].backgroundColor = [...(chartColors.collection || DEFAULT_CHART_COLORS.collection)];
+      cCollection.update();
+
+      const netMap = {}, fbbMap = {};
+      filteredRows.forEach(r => {
+        const key = r.date || 'بدون تاريخ';
+        netMap[key] = (netMap[key] || 0) + (r.totalMobile - r.students - r.tkafol);
+        fbbMap[key] = (fbbMap[key] || 0) + r.totalFbb;
+      });
+      const dLabels = Object.keys(netMap).sort();
+      const dNet = dLabels.map(k => netMap[k]);
+      const dFbb = dLabels.map(k => fbbMap[k]);
+
+      cDailyNetLine.data.labels = dLabels;
+      cDailyNetLine.data.datasets[0].data = dNet;
+      cDailyNetLine.data.datasets[0].borderColor = chartColors.lineNet || DEFAULT_CHART_COLORS.lineNet;
+      cDailyNetLine.update();
+      document.getElementById('dailyNetSub').textContent = `${dLabels.length} نقطة • الإجمالي: ${fmt(dNet.reduce((a,b)=>a+b,0))} خط`;
+
+      cDailyFbbLine.data.labels = dLabels;
+      cDailyFbbLine.data.datasets[0].data = dFbb;
+      cDailyFbbLine.data.datasets[0].borderColor = chartColors.lineFbb || DEFAULT_CHART_COLORS.lineFbb;
+      cDailyFbbLine.update();
+      document.getElementById('dailyFbbSub').textContent = `${dLabels.length} نقطة • الإجمالي: ${fmt(dFbb.reduce((a,b)=>a+b,0))} خط`;
+    }
+
+    // =========================================================================
     // 7. COLOR POPOVER (TWO-TAB TOGGLE: CHART VS NUMBERS)
     // =========================================================================
     let activeTarget = null;
