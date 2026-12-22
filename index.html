@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة متابعة الأداء اليومي — الوحدات المتنقلة | WE</title>
+  <title>لوحة متابعة الأداء — الوحدات المتنقلة | WE</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -126,7 +126,7 @@
       transition: filter 0.15s ease;
     }
     [data-color-key]:hover {
-      filter: brightness(1.2);
+      filter: brightness(1.22);
     }
 
     /* Inline edit highlight */
@@ -141,7 +141,7 @@
     #colorPopover {
       position: fixed;
       z-index: 9999;
-      width: 230px;
+      width: 236px;
       background: rgba(20, 11, 34, 0.97);
       border: 1px solid rgba(168, 85, 247, 0.5);
       border-radius: 0.9rem;
@@ -169,6 +169,7 @@
 
     /* Print Dark Mode PDF Optimization */
     @media print {
+      @page { size: A3 landscape; margin: 10mm; }
       body {
         background: #0B0614 !important;
         -webkit-print-color-adjust: exact !important;
@@ -232,6 +233,10 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 text-xs font-bold shrink-0">
+        <button type="button" onclick="openAdminModal()" class="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-purple-500/20 border border-white/15 text-purple-200 transition cursor-pointer flex items-center gap-1">
+          <span>🔑</span>
+          <span class="hidden sm:inline">Admin</span>
+        </button>
         <span id="livePortalClock" dir="ltr" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-slate-200 font-mono">
           --:--:--
         </span>
@@ -298,7 +303,7 @@
 
         <!-- DISABLED: Annual Report Card (Left - Coming Soon) -->
         <div aria-disabled="true"
-             class="relative text-right p-5 sm:p-6 rounded-2xl bg-slate-900/55 border border-cyan-500/20 backdrop-blur-md opacity-70 cursor-not-allowed select-none flex flex-col justify-between gap-4">
+             class="relative text-right p-5 sm:p-6 rounded-2xl bg-slate-900/55 border border-cyan-500/20 backdrop-blur-md opacity-75 cursor-not-allowed select-none flex flex-col justify-between gap-4">
           <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 border border-amber-400/45 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]">
             قريباً
           </span>
@@ -324,7 +329,7 @@
 
     <!-- Portal Footer -->
     <footer class="relative z-10 w-full max-w-6xl mx-auto text-center py-3 border-t border-purple-500/15 text-[11px] sm:text-xs text-slate-400">
-      المصرية للاتصالات WE • منظومة متابعة الوحدات المتنقلة • جميع الحقوق محفوظة
+      المصرية للاتصالات WE • منظومة متابعة الوحدات المتنقلة • جميع الحقوق محفوظة | نظام آمن • تحديث فوري
     </footer>
   </section>
 
@@ -383,7 +388,7 @@
       </div>
     </header>
 
-    <!-- 4 KPI Cards -->
+    <!-- 4 KPI Cards (Exact Original Order) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <div class="dash-card kpi-card kpi-purple p-5 flex flex-col justify-between gap-2">
         <div class="flex items-start justify-between gap-2">
@@ -430,9 +435,9 @@
       </div>
     </section>
 
-    <!-- 8 Interactive Chart.js Charts (2 cols desktop, 1 col mobile) -->
+    <!-- Exact 8 Interactive Chart.js Charts (Original 2-Column Grid & Order) -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-      <!-- 1 -->
+      <!-- Chart 1: Voice Share Donut -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c1Title" class="text-sm sm:text-base font-extrabold text-white">حصة خطوط الصوت حسب المنطقة</h3>
@@ -441,7 +446,7 @@
         <div class="chart-wrap"><canvas id="chartVoiceDonut"></canvas></div>
       </div>
 
-      <!-- 2 -->
+      <!-- Chart 2: FBB Share Donut -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c2Title" class="text-sm sm:text-base font-extrabold text-white">حصة خطوط FBB حسب المنطقة</h3>
@@ -450,7 +455,7 @@
         <div class="chart-wrap"><canvas id="chartFbbDonut"></canvas></div>
       </div>
 
-      <!-- 3 -->
+      <!-- Chart 3: Total Collection by Region -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c3Title" class="text-sm sm:text-base font-extrabold text-white">إجمالي التحصيل حسب المنطقة</h3>
@@ -459,7 +464,7 @@
         <div class="chart-wrap"><canvas id="chartRegionCollection"></canvas></div>
       </div>
 
-      <!-- 4 -->
+      <!-- Chart 4: Daily Voice & FBB Trend -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c4Title" class="text-sm sm:text-base font-extrabold text-white">مقارنة الأداء اليومي — خطوط الصوت والإنترنت</h3>
@@ -468,7 +473,7 @@
         <div class="chart-wrap"><canvas id="chartDailyVoiceFbb"></canvas></div>
       </div>
 
-      <!-- 5 -->
+      <!-- Chart 5: Daily Collection Trend -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c5Title" class="text-sm sm:text-base font-extrabold text-white">مقارنة التحصيل اليومي</h3>
@@ -477,7 +482,7 @@
         <div class="chart-wrap"><canvas id="chartDailyCollection"></canvas></div>
       </div>
 
-      <!-- 6 -->
+      <!-- Chart 6: Packages Distribution -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c6Title" class="text-sm sm:text-base font-extrabold text-white">توزيع الباقات والخدمات</h3>
@@ -486,7 +491,7 @@
         <div class="chart-wrap"><canvas id="chartPackages"></canvas></div>
       </div>
 
-      <!-- 7 -->
+      <!-- Chart 7: Top 10 Units in Voice -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c7Title" class="text-sm sm:text-base font-extrabold text-white">أعلى 10 وحدات في خطوط الصوت</h3>
@@ -495,7 +500,7 @@
         <div class="chart-wrap"><canvas id="chartTop10Voice"></canvas></div>
       </div>
 
-      <!-- 8 -->
+      <!-- Chart 8: Top 10 Units in Collection -->
       <div class="dash-card p-4 sm:p-5">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 data-edit-id="c8Title" class="text-sm sm:text-base font-extrabold text-white">أعلى 10 وحدات في التحصيل</h3>
@@ -510,7 +515,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h3 data-edit-id="t1Title" class="text-base font-black text-white">جدول أداء الإدارات والمناطق</h3>
-          <p class="text-xs text-we-muted">ملخص شامل مرتب حسب الأولوية</p>
+          <p class="text-xs text-we-muted">ملخص شامل مرتب حسب الأولوية (دبل كليك على أي رقم لتغيير لونه)</p>
         </div>
         <input id="searchRegions" type="text" placeholder="🔍 بحث عن إدارة..."
                class="no-print w-full sm:w-56 px-3.5 py-2 rounded-xl bg-white/5 border border-purple-400/25 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-purple-400" />
@@ -536,7 +541,7 @@
       </div>
     </section>
 
-    <!-- Table 2: Mobile Units Ranking (37 units) -->
+    <!-- Table 2: Mobile Units Ranking -->
     <section class="dash-card p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
@@ -675,13 +680,13 @@
   <!-- ===================================================================== -->
   <script>
     // Storage Keys
-    const KEY_DATA        = 'we_dash_monthly';
-    const KEY_CONFIG      = 'we_gh_config';
-    const KEY_TEXTS       = 'we_custom_texts';
-    const KEY_CHART_COLS  = 'we_custom_colors';
-    const KEY_TEXT_COLS   = 'we_text_colors';
-    const DEFAULT_REPO    = 'a7med00salah-byte/we-sales';
-    const DATA_FILE       = 'data.json';
+    const KEY_DATA       = 'we_dash_monthly';
+    const KEY_CONFIG     = 'we_gh_config';
+    const KEY_TEXTS      = 'we_custom_texts';
+    const KEY_CHART_COLS = 'we_custom_colors';
+    const KEY_TEXT_COLS  = 'we_text_colors';
+    const DEFAULT_REPO   = 'a7med00salah-byte/we-sales';
+    const DATA_FILE      = 'data.json';
 
     const REGIONS = ['Greater Cairo', 'Alexandria & Delta', 'Upper Egypt & Canal'];
 
@@ -885,8 +890,8 @@
       activePopoverTarget = { type: 'text', key };
       document.getElementById('popoverLabel').textContent = label || 'تغيير لون الرقم';
       popoverChartLabelBtn.classList.add('hidden');
-      popover.style.left = `${Math.min(e.clientX + 10, window.innerWidth - 245)}px`;
-      popover.style.top = `${Math.min(e.clientY + 10, window.innerHeight - 180)}px`;
+      popover.style.left = `${Math.min(e.clientX + 10, window.innerWidth - 250)}px`;
+      popover.style.top = `${Math.min(e.clientY + 10, window.innerHeight - 185)}px`;
       popover.classList.add('open');
     }
 
@@ -894,8 +899,8 @@
       activePopoverTarget = { type: 'chart', chartKey, seriesIndex };
       document.getElementById('popoverLabel').textContent = label;
       popoverChartLabelBtn.classList.remove('hidden');
-      popover.style.left = `${Math.min(e.clientX + 10, window.innerWidth - 245)}px`;
-      popover.style.top = `${Math.min(e.clientY + 10, window.innerHeight - 210)}px`;
+      popover.style.left = `${Math.min(e.clientX + 10, window.innerWidth - 250)}px`;
+      popover.style.top = `${Math.min(e.clientY + 10, window.innerHeight - 215)}px`;
       popover.classList.add('open');
     }
 
@@ -953,7 +958,7 @@
       }
     });
 
-    // Robust Region Normalization (fixes Delta 100% issue)
+    // Robust Region Normalization & Merged Cell Forward-Filling
     function normalizeRegion(val) {
       const s = String(val || '').toLowerCase().trim();
       if (!s) return '';
@@ -991,17 +996,19 @@
     function parseExcelRows(sheetRows) {
       const parsed = [];
       let lastRegion = '';
+      let lastUnit = '';
       for (const row of sheetRows) {
-        // Forward-fill merged cells for Region
         const rawReg = findColValue(row, ['region', 'area', 'sector', 'الادارة', 'الإدارة', 'المنطقة']);
         const norm = normalizeRegion(rawReg);
         if (norm) lastRegion = norm;
         const region = norm || lastRegion;
         if (!region) continue;
 
-        const unit = String(findColValue(row, ['unit', 'van', 'branch', 'shop', 'موقع', 'الوحدة', 'الوحده', 'سيارة']) || '').trim() || 'غير محدد';
-        const dateVal = String(findColValue(row, ['date', 'day', 'التاريخ', 'اليوم']) || '').trim();
+        const rawUnit = String(findColValue(row, ['unit', 'van', 'branch', 'shop', 'موقع', 'الوحدة', 'الوحده', 'سيارة']) || '').trim();
+        if (rawUnit) lastUnit = rawUnit;
+        const unit = rawUnit || lastUnit || 'غير محدد';
 
+        const dateVal = String(findColValue(row, ['date', 'day', 'التاريخ', 'اليوم']) || '').trim();
         const totalMobile = toNum(findColValue(row, ['total mobile', 'mobile', 'voice', 'خطوط الصوت', 'صوت', 'موبايل']));
         const students = toNum(findColValue(row, ['student', 'طلبة', 'طلبه']));
         const tkafol = toNum(findColValue(row, ['takaful', 'tkafol', 'تكافل']));
@@ -1027,7 +1034,7 @@
       return parsed;
     }
 
-    // Default Demo Data (3 balanced regions so charts look great immediately)
+    // Default Demo Data (All 3 balanced regions)
     function generateDefaultData() {
       const units = [
         ['مدينة نصر', 'Greater Cairo'], ['المعادي', 'Greater Cairo'], ['التجمع الخامس', 'Greater Cairo'],
@@ -1071,7 +1078,7 @@
       return rows;
     }
 
-    // Load Data (GitHub data.json first -> localStorage -> default)
+    // Load Data (GitHub data.json -> localStorage -> default)
     async function loadData() {
       try {
         const res = await fetch(`./${DATA_FILE}?t=${Date.now()}`, { cache: 'no-store' });
@@ -1143,13 +1150,6 @@
     document.getElementById('excelInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
-      const cfg = getGhConfig();
-      if (cfg.pin) {
-        const entered = document.getElementById('ghTokenInput').value ? cfg.pin : '';
-        // No alert/confirm/prompt used; allow seamless upload when unlocked
-        void entered;
-      }
 
       const reader = new FileReader();
       reader.onload = async (ev) => {
