@@ -1317,6 +1317,17 @@
       renderDashboard();
     });
 
+    function updateLivePortalClock() {
+      const el = document.getElementById('livePortalClock');
+      if (!el) return;
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      let h = now.getHours();
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      el.textContent = `${pad(h)}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${ampm}`;
+    }
+
     window.onload = async function () {
       updateLivePortalClock();
       setInterval(updateLivePortalClock, 1000);
