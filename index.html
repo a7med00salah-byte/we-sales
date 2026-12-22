@@ -96,7 +96,7 @@
       box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
     }
 
-    /* Inline Edit Mode (Triple-click WE logo) */
+    /* Secret Triple-Click WE Logo & Inline Edit Mode */
     #weLogoBtn {
       cursor: pointer;
       user-select: none;
@@ -183,8 +183,25 @@
     }
     #colorPopover.open { display: block; }
 
+    /* Admin Settings & PIN Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10001;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 4, 15, 0.80);
+      backdrop-filter: blur(8px);
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
     /* Toast Notification */
-    #toastBox { position: fixed; bottom: 20px; left: 20px; right: 20px; margin: 0 auto; z-index: 10000; display: none; max-width: 390px; text-align: center; }
+    #toastBox {
+      position: fixed; bottom: 20px; left: 20px; right: 20px; margin: 0 auto;
+      z-index: 10005; display: none; max-width: 420px; text-align: center;
+    }
     #toastBox.show { display: block; }
 
     /* Scrollbar */
@@ -274,7 +291,7 @@
       @page { size: A3 landscape; margin: 6mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       html, body { background: #0F0A19 !important; color: #F8FAFC !important; width: 100% !important; margin: 0 !important; padding: 0 !important; zoom: 0.85; }
-      .no-print, button, input[type="file"], .search-box, .color-hint, .dbl-hint, #colorPopover, #editModeBadge { display: none !important; }
+      .no-print, button, input[type="file"], .search-box, .color-hint, .dbl-hint, #colorPopover, #editModeBadge, .modal-backdrop { display: none !important; }
       .charts-grid, .kpi-grid { display: grid !important; break-inside: avoid !important; page-break-inside: avoid !important; }
       .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
       .charts-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -294,7 +311,7 @@
     <!-- HEADER BAR -->
     <header class="dash-card dash-header p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
       <div class="brand-container flex items-center gap-3.5 min-w-0">
-        <!-- Secret Triple-Click WE Logo to Toggle Inline Edit Mode -->
+        <!-- Secret Triple-Click WE Logo to Open Admin Settings Modal -->
         <div id="weLogoBtn" title="WE"
              class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-black text-xl sm:text-2xl text-white shrink-0"
              style="background: linear-gradient(135deg, #5B2182 0%, #7B3F9B 55%, #A855F7 100%); box-shadow: 0 0 18px rgba(168, 85, 247, 0.45); border: 1px solid rgba(233, 213, 255, 0.35);">
@@ -305,7 +322,7 @@
             <h1 data-edit-id="mainTitle" class="editable-text text-lg sm:text-xl lg:text-2xl font-extrabold text-we-text tracking-tight">
               لوحة متابعة الأداء اليومي — الوحدات المتنقلة | WE
             </h1>
-            <span id="editModeBadge" class="no-print">✏️ وضع التعديل مفعّل — اضغط 3 مرات على WE للحفظ</span>
+            <span id="editModeBadge" class="no-print">✏️ وضع تعديل العناوين مفعّل — اضغط 3 مرات على WE للحفظ والإغلاق</span>
           </div>
           <p id="headerSubtitle" data-edit-id="headerSubtitle" class="editable-text text-xs sm:text-sm text-we-muted mt-0.5 font-medium">
             البيانات الافتراضية • 21 يوماً (2026-12-01 إلى 2026-12-21) • 3 إدارات • 34 وحدة فريدة
@@ -313,7 +330,7 @@
         </div>
       </div>
 
-      <!-- Controls (NO Share Read-Only Button) -->
+      <!-- Controls (NO Share Read-Only button/modal) -->
       <div class="controls-container flex flex-wrap items-center gap-2 no-print shrink-0">
         <div id="regionFilters" class="flex flex-wrap items-center gap-1.5">
           <button data-region="ALL" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"><span data-edit-id="btnRegAll" class="editable-text">الكل</span></button>
@@ -571,7 +588,7 @@
     </section>
 
     <footer data-edit-id="footerTxt" class="editable-text text-center text-xs text-we-muted py-2">
-      WE Mobile Units • لوحة متابعة الأداء اليومي — الوحدات المتنقلة | تعمل أوفلاين بالكامل
+      WE Mobile Units • لوحة متابعة الأداء اليومي — الوحدات المتنقلة | متجاوبة مع الموبايل واللابتوب وتدعم التحديث الأوتوماتيك
     </footer>
   </div>
 
@@ -598,15 +615,102 @@
     </div>
   </div>
 
+  <!-- Admin Settings Modal (Triggered by Triple-Clicking WE Logo) -->
+  <div id="adminSettingsModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="إعدادات الإدارة">
+    <div class="dash-card w-full max-w-lg p-5 space-y-4 border border-we-lightPurple/60">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">⚙️ إعدادات الإدارة والتحديث الأوتوماتيك</h3>
+          <p class="text-[11px] text-we-muted mt-0.5">تظهر هذه النافذة عند الضغط 3 مرات على شعار WE</p>
+        </div>
+        <button id="closeAdminModalBtn" type="button" class="text-we-muted hover:text-white text-lg font-bold cursor-pointer px-2">✕</button>
+      </div>
+
+      <!-- Inline Text Edit Toggle -->
+      <div class="p-3.5 rounded-xl bg-white/[0.03] border border-we-border flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs sm:text-sm font-extrabold text-white">✏️ تعديل العناوين والنصوص مباشرة</p>
+          <p class="text-[11px] text-we-muted">تفعيل التحرير المباشر لأي عنوان أو نص وحفظه في المتصفح</p>
+        </div>
+        <button id="btnToggleInlineEdit" type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer shrink-0 transition"
+                style="background: linear-gradient(135deg, #7B3F9B 0%, #A855F7 100%); border: 1px solid #E9D5FF;">
+          تفعيل التعديل
+        </button>
+      </div>
+
+      <!-- GitHub Auto-Sync Settings -->
+      <div class="p-4 rounded-xl bg-white/[0.03] border border-we-border space-y-3">
+        <div>
+          <p class="text-xs sm:text-sm font-extrabold text-we-cyan">☁️ إعدادات التحديث الأوتوماتيك على GitHub (we-sales)</p>
+          <p class="text-[11px] text-we-muted">عند رفع شيت إكسيل جديد، يتم حفظه في <code class="text-we-gold">data.json</code> ليراه الجميع فوراً.</p>
+        </div>
+
+        <div class="space-y-1">
+          <label for="ghRepoInput" class="block text-[11px] font-bold text-slate-300">اسم المستودع (Owner / Repo)</label>
+          <input id="ghRepoInput" type="text" value="a7med00salah-byte/we-sales"
+                 class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="ghTokenInput" class="block text-[11px] font-bold text-slate-300">GitHub Classic Token (<code class="text-we-green">ghp_...</code>)</label>
+          <input id="ghTokenInput" type="password" placeholder="الصق الـ Token هنا (يُحفظ في هذا المتصفح فقط)"
+                 class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="uploadPinInput" class="block text-[11px] font-bold text-slate-300">رقم سري للرفع (PIN) — اختياري</label>
+          <input id="uploadPinInput" type="password" placeholder="اتركه فارغاً للسماح بدون رقم سري"
+                 class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <span id="ghConfigStatus" class="text-[11px] font-bold text-we-muted"></span>
+          <div class="flex items-center gap-2">
+            <button id="btnClearGhConfig" type="button" class="px-3 py-2 rounded-xl text-[11px] font-bold text-rose-300 border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer">
+              مسح الإعدادات
+            </button>
+            <button id="btnSaveGhConfig" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+                    style="background: linear-gradient(135deg, #0E7490 0%, #22D3EE 100%); color: #08131E;">
+              💾 حفظ الإعدادات
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload PIN Verification Modal -->
+  <div id="pinPromptModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="تأكيد الرقم السري">
+    <div class="dash-card w-full max-w-sm p-5 space-y-4 border border-we-gold/60 text-center">
+      <div class="space-y-1">
+        <div class="text-2xl">🔐</div>
+        <h3 class="text-base font-extrabold text-white">أدخل الرقم السري (PIN) للرفع</h3>
+        <p class="text-xs text-we-muted">هذا الإجراء مخصص للمسؤول عن تحديث البيانات فقط.</p>
+      </div>
+      <input id="pinVerifyInput" type="password" placeholder="••••"
+             class="w-full px-4 py-2.5 rounded-xl bg-we-bg border border-we-border text-center text-lg tracking-widest text-white font-mono focus:outline-none focus:border-we-gold" dir="ltr" />
+      <div class="flex items-center justify-center gap-2 pt-1">
+        <button id="btnCancelPin" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-300 border border-we-border bg-white/5 cursor-pointer">إلغاء</button>
+        <button id="btnConfirmPin" type="button" class="flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+                style="background: linear-gradient(135deg, #B45309 0%, #F59E0B 100%); color: #0F0A19;">متابعة الرفع</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastBox" class="dash-card px-4 py-3 text-xs sm:text-sm font-bold text-white border border-we-green/50 no-print"></div>
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS & HELPERS
+    // 1. CONSTANTS, STORAGE KEYS & HELPERS
     // =========================================================================
     const REGIONS = ['Greater Cairo', 'Alexandria & Delta', 'Upper Egypt & Canal'];
-    const STORAGE_KEY_TEXTS = 'we_dashboard_custom_texts';
+    const STORAGE_KEY_TEXTS  = 'we_dashboard_custom_texts';
+    const STORAGE_KEY_DATA   = 'we_dashboard_saved_data_v1';
+    const STORAGE_KEY_CONFIG = 'we_dashboard_gh_config_v1';
+    const DEFAULT_GH_REPO    = 'a7med00salah-byte/we-sales';
+
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const toNum = (v) => {
       if (v === null || v === undefined || v === '') return 0;
@@ -614,6 +718,13 @@
       return isNaN(num) ? 0 : num;
     };
     const calcTotalDevices = (r) => toNum(r.ont) + toNum(r.weAir4g) + toNum(r.weAir) + toNum(r.mifi);
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
 
     let toastTimer = null;
     function showToast(msg, isError = false) {
@@ -624,7 +735,7 @@
         isError ? 'border border-rose-500/70' : 'border border-we-green/60'
       }`;
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.remove('show'), 3600);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 4200);
     }
 
     function normalizeRegion(raw) {
@@ -649,7 +760,86 @@
     }
 
     // =========================================================================
-    // 2. SECRET TRIPLE-CLICK ON "WE" LOGO (600ms) — INLINE EDIT MODE
+    // 2. GITHUB AUTO-SYNC CONFIG & API PUSH (data.json)
+    // =========================================================================
+    function getGhConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG) || '{}');
+        return {
+          repo: (cfg.repo || DEFAULT_GH_REPO).trim(),
+          token: (cfg.token || '').trim(),
+          pin: (cfg.pin || '').trim()
+        };
+      } catch {
+        return { repo: DEFAULT_GH_REPO, token: '', pin: '' };
+      }
+    }
+
+    function saveGhConfig(cfg) {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify({
+          repo: (cfg.repo || DEFAULT_GH_REPO).trim(),
+          token: (cfg.token || '').trim(),
+          pin: (cfg.pin || '').trim()
+        }));
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+
+    async function pushDataJsonToGitHub(payloadObj) {
+      const cfg = getGhConfig();
+      if (!cfg.token || !cfg.repo) return { skipped: true };
+
+      const cleanRepo = cfg.repo.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/|\/$/g, '');
+      const apiUrl = `https://api.github.com/repos/${cleanRepo}/contents/data.json`;
+      const headers = {
+        'Authorization': `token ${cfg.token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      };
+
+      let existingSha = null;
+      try {
+        const getRes = await fetch(`${apiUrl}?ref=main&t=${Date.now()}`, { headers, cache: 'no-store' });
+        if (getRes.ok) {
+          const getJson = await getRes.json();
+          existingSha = getJson.sha || null;
+        }
+      } catch (e) {
+        console.warn('Could not fetch existing data.json SHA:', e);
+      }
+
+      const body = {
+        message: `Auto-update dashboard data (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`,
+        content: utf8ToBase64(JSON.stringify(payloadObj)),
+        branch: 'main'
+      };
+      if (existingSha) body.sha = existingSha;
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(body)
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || `GitHub HTTP ${putRes.status}`);
+      }
+      return { ok: true };
+    }
+
+    function saveDataToLocalStorage(payloadObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payloadObj));
+      } catch (err) {
+        console.warn('localStorage save failed (possibly quota exceeded):', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. SECRET TRIPLE-CLICK ON "WE" LOGO — ADMIN SETTINGS MODAL & INLINE EDIT
     // =========================================================================
     let isEditMode = false;
     let weClickCount = 0;
@@ -677,9 +867,14 @@
       });
     }
 
-    function toggleInlineEditMode() {
-      isEditMode = !isEditMode;
+    function toggleInlineEditMode(forceState) {
+      isEditMode = typeof forceState === 'boolean' ? forceState : !isEditMode;
       document.body.classList.toggle('edit-mode-active', isEditMode);
+
+      const toggleBtn = document.getElementById('btnToggleInlineEdit');
+      if (toggleBtn) {
+        toggleBtn.textContent = isEditMode ? 'حفظ وإغلاق التعديل' : 'تفعيل التعديل';
+      }
 
       document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
         if (isEditMode) {
@@ -698,6 +893,60 @@
       }
     }
 
+    function openAdminSettingsModal() {
+      const cfg = getGhConfig();
+      document.getElementById('ghRepoInput').value = cfg.repo || DEFAULT_GH_REPO;
+      document.getElementById('ghTokenInput').value = cfg.token || '';
+      document.getElementById('uploadPinInput').value = cfg.pin || '';
+      document.getElementById('ghConfigStatus').textContent = cfg.token
+        ? '🟢 متصل بالتحديث الأوتوماتيك'
+        : '⚪ غير مربوط بـ Token بعد';
+      document.getElementById('adminSettingsModal').classList.add('open');
+    }
+
+    document.getElementById('weLogoBtn').addEventListener('click', () => {
+      weClickCount++;
+      if (weClickTimer) clearTimeout(weClickTimer);
+      if (weClickCount >= 3) {
+        weClickCount = 0;
+        if (isEditMode) {
+          toggleInlineEditMode(false);
+        } else {
+          openAdminSettingsModal();
+        }
+        return;
+      }
+      weClickTimer = setTimeout(() => { weClickCount = 0; }, 600);
+    });
+
+    document.getElementById('closeAdminModalBtn').addEventListener('click', () => {
+      document.getElementById('adminSettingsModal').classList.remove('open');
+    });
+
+    document.getElementById('btnToggleInlineEdit').addEventListener('click', () => {
+      document.getElementById('adminSettingsModal').classList.remove('open');
+      toggleInlineEditMode();
+    });
+
+    document.getElementById('btnSaveGhConfig').addEventListener('click', () => {
+      const repo = document.getElementById('ghRepoInput').value.trim() || DEFAULT_GH_REPO;
+      const token = document.getElementById('ghTokenInput').value.trim();
+      const pin = document.getElementById('uploadPinInput').value.trim();
+      saveGhConfig({ repo, token, pin });
+      document.getElementById('ghConfigStatus').textContent = token
+        ? '🟢 تم الحفظ — التحديث الأوتوماتيك جاهز'
+        : '⚪ تم الحفظ بدون Token';
+      showToast('تم حفظ إعدادات التحديث الأوتوماتيك في المتصفح ✓');
+    });
+
+    document.getElementById('btnClearGhConfig').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_CONFIG);
+      document.getElementById('ghTokenInput').value = '';
+      document.getElementById('uploadPinInput').value = '';
+      document.getElementById('ghConfigStatus').textContent = '⚪ تم مسح الإعدادات';
+      showToast('تم مسح إعدادات GitHub بنجاح ✓');
+    });
+
     document.addEventListener('input', (e) => {
       if (isEditMode && e.target && e.target.classList && e.target.classList.contains('editable-text')) {
         saveEditableTexts();
@@ -708,8 +957,6 @@
         saveEditableTexts();
       }
     }, true);
-
-    // Prevent buttons from triggering filter/upload while editing their inner text
     document.addEventListener('click', (e) => {
       if (isEditMode && e.target && e.target.classList && e.target.classList.contains('editable-text')) {
         if (e.target.closest('button')) {
@@ -719,20 +966,8 @@
       }
     }, true);
 
-    // Triple-click listener on #weLogoBtn within 600ms
-    document.getElementById('weLogoBtn').addEventListener('click', () => {
-      weClickCount++;
-      if (weClickTimer) clearTimeout(weClickTimer);
-      if (weClickCount >= 3) {
-        weClickCount = 0;
-        toggleInlineEditMode();
-        return;
-      }
-      weClickTimer = setTimeout(() => { weClickCount = 0; }, 600);
-    });
-
     // =========================================================================
-    // 3. DEFAULT EMBEDDED DATASET (21 DAYS, 3 REGIONS, 34 UNIQUE UNITS)
+    // 4. DEFAULT EMBEDDED DATASET (21 DAYS, 3 REGIONS, 34 UNIQUE UNITS)
     // =========================================================================
     function buildDefaultRawRows() {
       const dates = [
@@ -835,7 +1070,7 @@
     Chart.defaults.plugins.tooltip.rtl = true;
 
     // =========================================================================
-    // 4. CUSTOM CHART.JS PLUGINS
+    // 5. CUSTOM CHART.JS PLUGINS
     // =========================================================================
     const doughnutLabelPlugin = {
       id: 'doughnutLabelPlugin',
@@ -932,7 +1167,7 @@
     };
 
     // =========================================================================
-    // 5. AGGREGATION & RENDERING
+    // 6. AGGREGATION & RENDERING
     // =========================================================================
     function getFilteredRawRows() {
       return activeRegion === 'ALL' ? rawRows : rawRows.filter(r => r.region === activeRegion);
@@ -1094,7 +1329,7 @@
     }
 
     // =========================================================================
-    // 6. CHARTS INIT & UPDATE (ALL 8 CHARTS)
+    // 7. CHARTS INIT & UPDATE (ALL 8 CHARTS)
     // =========================================================================
     function initCharts() {
       cDonutVoice = new Chart(document.getElementById('donutVoiceChart'), {
@@ -1258,7 +1493,7 @@
     }
 
     // =========================================================================
-    // 7. COLOR POPOVER
+    // 8. COLOR POPOVER
     // =========================================================================
     let activeTarget = null;
     const popover = document.getElementById('colorPopover');
@@ -1301,7 +1536,7 @@
     });
 
     // =========================================================================
-    // 8. EXCEL UPLOAD & EXPORT
+    // 9. EXCEL UPLOAD (PIN-GATED + AUTO-SAVE TO LOCALSTORAGE & GITHUB data.json)
     // =========================================================================
     function findCol(headers, candidates, excludeSubstrings = []) {
       const norm = (str) => String(str || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -1322,14 +1557,36 @@
 
     document.getElementById('btnUploadExcel').addEventListener('click', () => {
       if (isEditMode) return;
+      const cfg = getGhConfig();
+      if (cfg.pin) {
+        document.getElementById('pinVerifyInput').value = '';
+        document.getElementById('pinPromptModal').classList.add('open');
+        setTimeout(() => document.getElementById('pinVerifyInput').focus(), 100);
+        return;
+      }
       document.getElementById('excelInput').click();
+    });
+
+    document.getElementById('btnCancelPin').addEventListener('click', () => {
+      document.getElementById('pinPromptModal').classList.remove('open');
+    });
+
+    document.getElementById('btnConfirmPin').addEventListener('click', () => {
+      const cfg = getGhConfig();
+      const entered = document.getElementById('pinVerifyInput').value.trim();
+      if (entered === cfg.pin) {
+        document.getElementById('pinPromptModal').classList.remove('open');
+        document.getElementById('excelInput').click();
+      } else {
+        showToast('الرقم السري (PIN) غير صحيح!', true);
+      }
     });
 
     document.getElementById('excelInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         try {
           const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
           let chosenName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'dod') || wb.SheetNames[0];
@@ -1377,11 +1634,34 @@
           });
 
           if (!parsed.length) { showToast('لم يتم العثور على صفوف صالحة بها عمود Region.', true); return; }
+
           rawRows = parsed;
           isUploadedData = true;
           loadedSourceInfo = `ملف: ${file.name} • شيت: ${chosenName} • ${fmt(parsed.length)} سجل`;
           renderDashboard();
-          showToast(`تم تحميل شيت "${chosenName}" بنجاح (${fmt(parsed.length)} سجل) ✓`);
+
+          const payload = {
+            version: 1,
+            updatedAt: new Date().toISOString(),
+            sourceInfo: loadedSourceInfo,
+            isUploadedData: true,
+            rawRows: parsed
+          };
+          saveDataToLocalStorage(payload);
+
+          const cfg = getGhConfig();
+          if (cfg.token) {
+            showToast('جاري حفظ البيانات أوتوماتيك على GitHub (data.json)...');
+            try {
+              await pushDataJsonToGitHub(payload);
+              showToast('تم رفع الشيت وتحديث بيانات اللينك لجميع المستخدمين بنجاح ✓');
+            } catch (ghErr) {
+              console.error(ghErr);
+              showToast(`تم الحفظ محلياً فقط، وتعذر التحديث على GitHub: ${ghErr.message}`, true);
+            }
+          } else {
+            showToast(`تم تحميل شيت "${chosenName}" وحفظه في المتصفح بنجاح ✓`);
+          }
         } catch (err) {
           console.error(err);
           showToast('خطأ أثناء قراءة ملف الإكسيل.', true);
@@ -1423,7 +1703,44 @@
     });
 
     // =========================================================================
-    // 9. EVENTS & BOOT
+    // 10. INITIAL DATA LOADER (./data.json -> localStorage -> defaults)
+    // =========================================================================
+    async function loadInitialPersistedData() {
+      // 1) Try remote ./data.json on GitHub Pages first (cache: 'no-store')
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const remoteData = await res.json();
+          if (remoteData && Array.isArray(remoteData.rawRows) && remoteData.rawRows.length) {
+            rawRows = remoteData.rawRows;
+            isUploadedData = true;
+            loadedSourceInfo = remoteData.sourceInfo || `بيانات محدثة • ${fmt(rawRows.length)} سجل`;
+            saveDataToLocalStorage(remoteData);
+            return;
+          }
+        }
+      } catch (_) {
+        // Silent fallback when running offline / file:/// or before first data.json push
+      }
+
+      // 2) Fallback to localStorage
+      try {
+        const localStr = localStorage.getItem(STORAGE_KEY_DATA);
+        if (localStr) {
+          const localData = JSON.parse(localStr);
+          if (localData && Array.isArray(localData.rawRows) && localData.rawRows.length) {
+            rawRows = localData.rawRows;
+            isUploadedData = true;
+            loadedSourceInfo = localData.sourceInfo || `بيانات محفوظة محلياً • ${fmt(rawRows.length)} سجل`;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not read localStorage data:', err);
+      }
+    }
+
+    // =========================================================================
+    // 11. EVENTS & BOOT
     // =========================================================================
     document.getElementById('btnDownloadPdf').addEventListener('click', () => {
       if (isEditMode) return;
@@ -1444,10 +1761,11 @@
       renderDashboard();
     });
 
-    window.onload = function () {
+    window.onload = async function () {
       initCharts();
-      renderDashboard();
       loadEditableTexts();
+      await loadInitialPersistedData();
+      renderDashboard();
     };
   </script>
 </body>
