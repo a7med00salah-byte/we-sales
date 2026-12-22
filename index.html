@@ -1201,6 +1201,9 @@
     };
 
     const chartColors = JSON.parse(JSON.stringify(DEFAULT_CHART_COLORS));
+    let cDonutVoice, cDonutFbb, cOntVdsl, cFbbVfReg, cFbbVfTotal, cCollection, cDailyNetLine, cDailyFbbLine;
+    let chartsInitialized = false;
+
     Chart.defaults.font.family = "'Cairo', sans-serif";
     Chart.defaults.color = '#CBD5E1';
     Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(11, 6, 20, 0.96)';
@@ -1544,8 +1547,8 @@
       id: 'doughnutLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
-        const customColors = getTextColors();
-        const chartId = chart.canvas && chart.canvas.id;
+        const customColors = getTextColors() || {};
+        const chartId = (chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
         const ds = chart.data.datasets[0];
         const total = ds.data.reduce((a, b) => a + b, 0) || 1;
         chart.getDatasetMeta(0).data.forEach((arc, i) => {
@@ -1554,13 +1557,13 @@
           const pct = ((val / total) * 100).toFixed(1);
           const pos = arc.tooltipPosition();
           ctx.save();
-          ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#FFFFFF';
+          ctx.fillStyle = (customColors && customColors[chartId]) ? customColors[chartId] : ((customColors && customColors[`${chartId}_label`]) ? customColors[`${chartId}_label`] : '#FFFFFF');
           ctx.font = "800 12px 'Cairo', sans-serif";
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(fmt(val), pos.x, pos.y - 7);
           ctx.font = "700 11px 'Cairo', sans-serif";
-          ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_pct`] || '#FDE68A';
+          ctx.fillStyle = (customColors && customColors[chartId]) ? customColors[chartId] : ((customColors && customColors[`${chartId}_pct`]) ? customColors[`${chartId}_pct`] : '#FDE68A');
           ctx.fillText(`(${pct}%)`, pos.x, pos.y + 9);
           ctx.restore();
         });
@@ -1571,15 +1574,15 @@
       id: 'groupedBarInsideLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
-        const customColors = getTextColors();
-        const chartId = chart.canvas && chart.canvas.id;
+        const customColors = getTextColors() || {};
+        const chartId = (chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
         const insideTexts = chart.config.options._insideTexts || [];
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
             const val = ds.data[idx];
             if (val === null || val === undefined) return;
             ctx.save();
-            ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#FFFFFF';
+            ctx.fillStyle = (customColors && customColors[chartId]) ? customColors[chartId] : ((customColors && customColors[`${chartId}_label`]) ? customColors[`${chartId}_label`] : '#FFFFFF');
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
@@ -1590,7 +1593,7 @@
             const barH = Math.abs(bar.base - bar.y);
             if (label && barH >= 14) {
               ctx.save();
-              ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_inside`] || (di === 1 ? '#0F0A19' : '#FFFFFF');
+              ctx.fillStyle = (customColors && customColors[chartId]) ? customColors[chartId] : ((customColors && customColors[`${chartId}_inside`]) ? customColors[`${chartId}_inside`] : (di === 1 ? '#0F0A19' : '#FFFFFF'));
               ctx.font = barH < 24 ? "800 9px 'Cairo', sans-serif" : "800 11px 'Cairo', sans-serif";
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
@@ -1606,12 +1609,12 @@
       id: 'horizBarLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
-        const customColors = getTextColors();
-        const chartId = chart.canvas && chart.canvas.id;
+        const customColors = getTextColors() || {};
+        const chartId = (chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((bar, idx) => {
             ctx.save();
-            ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#F8FAFC';
+            ctx.fillStyle = (customColors && customColors[chartId]) ? customColors[chartId] : ((customColors && customColors[`${chartId}_label`]) ? customColors[`${chartId}_label`] : '#F8FAFC');
             ctx.font = "800 12px 'Cairo', sans-serif";
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
@@ -1626,12 +1629,12 @@
       id: 'linePointLabelPlugin',
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
-        const customColors = getTextColors();
-        const chartId = chart.canvas && chart.canvas.id;
+        const customColors = getTextColors() || {};
+        const chartId = (chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
         chart.data.datasets.forEach((ds, di) => {
           chart.getDatasetMeta(di).data.forEach((pt, idx) => {
             ctx.save();
-            ctx.fillStyle = customColors[chartId] || customColors[`${chartId}_label`] || '#FDE68A';
+            ctx.fillStyle = (customColors && customColors[chartId]) ? customColors[chartId] : ((customColors && customColors[`${chartId}_label`]) ? customColors[`${chartId}_label`] : '#FDE68A');
             ctx.font = "800 11px 'Cairo', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
