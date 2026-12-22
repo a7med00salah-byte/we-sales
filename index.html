@@ -359,7 +359,9 @@
           </div>
           <span class="w-10 h-10 rounded-xl flex items-center justify-center bg-purple-500/20 border border-purple-400/30 text-lg">💰</span>
         </div>
-        <p id="kpiCollectionsSub" class="text-xs font-bold text-we-green pt-2 border-t border-white/5">ج.م • القاهرة الكبرى 75.1%</p>
+document.getElementById('kpiCollectionsSub').textContent = activeRegion === 'ALL'
+  ? 'ج.م • إجمالي تحصيل الإدارات'
+  : `ج.م • ${activeRegion}`;
       </div>
 
       <div class="dash-card kpi-card kpi-green p-5 flex flex-col justify-between gap-2">
