@@ -1551,10 +1551,11 @@
         const customColors = getTextColors();
         const labelColor = customColors[chart.canvas.id] || '#FFFFFF';
         const ds = chart.data.datasets[0];
-        const total = ds.data.reduce((a, b) => a + b, 0) || 1;
+        const total = (chart.options && chart.options._grandTotal) ? chart.options._grandTotal : (ds.data.reduce((a, b) => a + b, 0) || 1);
         chart.getDatasetMeta(0).data.forEach((arc, i) => {
+          const sliceLabel = chart.data.labels ? chart.data.labels[i] : '';
           const val = ds.data[i];
-          if (!val) return;
+          if (!val || sliceLabel === '') return;
           const pct = ((val / total) * 100).toFixed(1);
           const pos = arc.tooltipPosition();
           ctx.save();
@@ -1800,22 +1801,36 @@
     }
 
     function initCharts() {
+      const donutPluginsOptions = {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#F8FAFC',
+            font: { size: 11, weight: 'bold' },
+            filter: (item) => Boolean(item.text)
+          }
+        },
+        tooltip: {
+          filter: (item) => Boolean(item.label)
+        }
+      };
+
       cDonutVoice = new Chart(document.getElementById('donutVoiceChart'), {
         type: 'doughnut', plugins: [doughnutLabelPlugin],
         data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutVoice], borderColor: '#1A102A', borderWidth: 3 }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: donutPluginsOptions }
       });
 
       cDonutFbb = new Chart(document.getElementById('donutFbbChart'), {
         type: 'doughnut', plugins: [doughnutLabelPlugin],
         data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutFbb], borderColor: '#1A102A', borderWidth: 3 }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: donutPluginsOptions }
       });
 
       cDonutTotal = new Chart(document.getElementById('donutTotalChart'), {
         type: 'doughnut', plugins: [doughnutLabelPlugin],
         data: { labels: REGIONS, datasets: [{ data: [0,0,0], backgroundColor: [...chartColors.donutTotal], borderColor: '#1A102A', borderWidth: 3 }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#F8FAFC', font: { size: 11, weight: 'bold' } } } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: donutPluginsOptions }
       });
 
       cOntVdsl = new Chart(document.getElementById('ontVdslChart'), {
@@ -1917,26 +1932,42 @@
       const displayRegions = activeRegion === 'ALL' ? REGIONS : [activeRegion];
       const regionColorIndices = displayRegions.map(r => REGIONS.indexOf(r));
 
-      cDonutVoice.data.labels = displayRegions;
-      cDonutVoice.data.datasets[0].data = displayRegions.map(r => regMap[r].netVoice);
-      cDonutVoice.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutVoice || DEFAULT_CHART_COLORS.donutVoice)[i]);
-      cDonutVoice.update();
+      const allRegMap = aggregateByRegion(appState.rawRows);
+      const grandVoice = REGIONS.reduce((s, r) => s + allRegMap[r].netVoice, 0);
+      const grandFbb = REGIONS.reduce((s, r) => s + allRegMap[r].fbb, 0);
+      const grandTotal = grandVoice + grandFbb;
 
-      cDonutFbb.data.labels = displayRegions;
-      cDonutFbb.data.datasets[0].data = displayRegions.map(r => regMap[r].fbb);
-      cDonutFbb.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutFbb || DEFAULT_CHART_COLORS.donutFbb)[i]);
-      cDonutFbb.update();
+      const updateDonutChart = (chart, colorKey, valueGetter, grandSum) => {
+        chart.options._grandTotal = grandSum;
+        const palette = chartColors[colorKey] || DEFAULT_CHART_COLORS[colorKey];
+        if (activeRegion === 'ALL') {
+          chart.data.labels = REGIONS;
+          chart.data.datasets[0].data = REGIONS.map(r => valueGetter(regMap[r]));
+          chart.data.datasets[0].backgroundColor = [...palette];
+          chart.data.datasets[0].borderColor = '#1A102A';
+          chart.data.datasets[0].borderWidth = 3;
+        } else {
+          const regionIdx = REGIONS.indexOf(activeRegion);
+          const regionVal = valueGetter(regMap[activeRegion]);
+          const remaining = Math.max(0, grandSum - regionVal);
+          chart.data.labels = [activeRegion, ''];
+          chart.data.datasets[0].data = [regionVal, remaining];
+          chart.data.datasets[0].backgroundColor = [palette[regionIdx], 'rgba(255, 255, 255, 0.06)'];
+          chart.data.datasets[0].borderColor = ['#1A102A', 'transparent'];
+          chart.data.datasets[0].borderWidth = [2, 0];
+        }
+        chart.update();
+      };
 
-      cDonutTotal.data.labels = displayRegions;
-      cDonutTotal.data.datasets[0].data = displayRegions.map(r => regMap[r].netVoice + regMap[r].fbb);
-      cDonutTotal.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.donutTotal || DEFAULT_CHART_COLORS.donutTotal)[i]);
-      cDonutTotal.update();
+      updateDonutChart(cDonutVoice, 'donutVoice', (m) => m.netVoice, grandVoice);
+      updateDonutChart(cDonutFbb, 'donutFbb', (m) => m.fbb, grandFbb);
+      updateDonutChart(cDonutTotal, 'donutTotal', (m) => m.netVoice + m.fbb, grandTotal);
 
       cOntVdsl.data.labels = displayRegions;
-      cOntVdsl.data.datasets[0].data = displayRegions.map(r => regMap[r].devices);
-      cOntVdsl.data.datasets[0].backgroundColor = regionColorIndices.map(i => (chartColors.ont || DEFAULT_CHART_COLORS.ont)[i]);
-      cOntVdsl.data.datasets[1].data = displayRegions.map(r => regMap[r].vdsl);
-      cOntVdsl.data.datasets[1].backgroundColor = regionColorIndices.map(i => (chartColors.vdsl || DEFAULT_CHART_COLORS.vdsl)[i]);
+      cOntVdsl.data.datasets[0].data = displayRegions.map(r => regMap[r] ? regMap[r].devices : 0);
+      cOntVdsl.data.datasets[0].backgroundColor = displayRegions.map(r => chartColors.ont[REGIONS.indexOf(r)] ?? chartColors.ont[0]);
+      cOntVdsl.data.datasets[1].data = displayRegions.map(r => regMap[r] ? regMap[r].vdsl : 0);
+      cOntVdsl.data.datasets[1].backgroundColor = displayRegions.map(r => chartColors.vdsl[REGIONS.indexOf(r)] ?? chartColors.vdsl[0]);
       cOntVdsl.update();
 
       cFbbVfReg.data.labels = displayRegions;
