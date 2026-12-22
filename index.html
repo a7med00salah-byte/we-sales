@@ -986,6 +986,18 @@
                  class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
         </div>
 
+        <div class="space-y-1">
+          <label for="adminPinChangeInput" class="block text-[11px] font-bold text-slate-300">تغيير باسوورد الدخول للـ Admin</label>
+          <input id="adminPinChangeInput" type="password" placeholder="الباسوورد الجديد (افتراضياً: 1111)"
+                 class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="adminEmailInput" class="block text-[11px] font-bold text-slate-300">إيميل استرداد باسوورد الـ Admin (لنسيان كلمة السر)</label>
+          <input id="adminEmailInput" type="email" placeholder="example@domain.com"
+                 class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
           <span id="ghConfigStatus" class="text-[11px] font-bold text-we-muted"></span>
           <div class="flex items-center gap-2">
@@ -1020,6 +1032,41 @@
     </div>
   </div>
 
+  <!-- Admin Password Verification Modal -->
+  <div id="adminPinPromptModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="تأكيد باسوورد الإدارة">
+    <div class="dash-card w-full max-w-sm p-5 space-y-4 border border-we-lightPurple/60 text-center">
+      <div class="space-y-1">
+        <div class="text-2xl">🔑</div>
+        <h3 class="text-base font-extrabold text-white">أدخل باسوورد الدخول للـ Admin</h3>
+        <p class="text-xs text-we-muted">هذه النافذة مخصصة لإعدادات الإدارة فقط.</p>
+      </div>
+      <div id="adminPinLoginView" class="space-y-3">
+        <input id="adminPinVerifyInput" type="password" placeholder="••••"
+               class="w-full px-4 py-2.5 rounded-xl bg-we-bg border border-we-border text-center text-lg tracking-widest text-white font-mono focus:outline-none focus:border-we-lightPurple" dir="ltr" />
+        <div class="flex items-center justify-center gap-2 pt-1">
+          <button id="btnCancelAdminPin" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-300 border border-we-border bg-white/5 cursor-pointer">إلغاء</button>
+          <button id="btnConfirmAdminPin" type="button" class="flex-1 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer"
+                  style="background: linear-gradient(135deg, #7B3F9B 0%, #A855F7 100%);">دخول</button>
+        </div>
+        <button id="btnForgotAdminPin" type="button" class="text-[11px] font-bold text-we-cyan hover:underline cursor-pointer">
+          نسيان كلمة السر؟
+        </button>
+      </div>
+
+      <div id="adminPinForgotView" class="hidden space-y-3">
+        <p class="text-[11px] text-slate-300">أدخل الإيميل المسجّل لاستلام باسوورد مؤقت من 4 أرقام</p>
+        <input id="adminForgotEmailInput" type="email" placeholder="example@domain.com"
+               class="w-full px-3 py-2 rounded-xl bg-we-bg border border-we-border text-center text-xs text-white font-mono focus:outline-none focus:border-we-cyan" dir="ltr" />
+        <div id="adminTempOtpNotice" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[11px] font-bold text-amber-200 leading-relaxed"></div>
+        <div class="flex items-center justify-center gap-2 pt-1">
+          <button id="btnBackToAdminLogin" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-300 border border-we-border bg-white/5 cursor-pointer">رجوع</button>
+          <button id="btnSendTempAdminPin" type="button" class="flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+                  style="background: linear-gradient(135deg, #0E7490 0%, #22D3EE 100%); color: #08131E;">إرسال كود مؤقت</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastBox" class="dash-card px-4 py-3 text-xs sm:text-sm font-bold text-white border border-we-green/50 no-print"></div>
 
@@ -1032,15 +1079,22 @@
     const STORAGE_KEY_CONFIG      = 'we_dashboard_gh_config_v1';
     const STORAGE_KEY_DATA        = 'we_dash_monthly';
     const STORAGE_KEY_TEXT_COLORS = 'we_dashboard_text_colors_v1';
+    const STORAGE_KEY_ADMIN_PIN   = 'we_dashboard_admin_pin_v1';
+    const STORAGE_KEY_ADMIN_EMAIL = 'we_dashboard_admin_email_v1';
     const DEFAULT_GH_REPO         = 'a7med00salah-byte/we-sales';
     const DATA_FILE_NAME          = 'data.json';
 
-    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+    // Optional EmailJS config for real email delivery of 4-digit temporary PIN
+    const EMAILJS_SERVICE_ID  = '';
+    const EMAILJS_TEMPLATE_ID = '';
+    const EMAILJS_PUBLIC_KEY  = '';
+
     const toNum = (v) => {
-      if (v === null || v === undefined || v === '') return 0;
-      const num = parseFloat(String(v).replace(/,/g, '').trim());
-      return isNaN(num) ? 0 : num;
+      if (typeof v === 'number' && isFinite(v)) return v;
+      const n = parseFloat(String(v ?? '').replace(/,/g, '').trim());
+      return isFinite(n) ? n : 0;
     };
+    const fmt = (n) => Math.round(toNum(n)).toLocaleString('en-US');
     const calcTotalDevices = (r) => toNum(r.ont) + toNum(r.weAir4g) + toNum(r.weAir) + toNum(r.mifi);
 
     function formatTimestampNow() {
@@ -1182,6 +1236,9 @@
     let activeRegion = 'ALL';
     let empSearchQuery = '';
     let sharedUploadPin = '';
+    let sharedAdminPin = '';
+    let sharedAdminEmail = '';
+    let tempAdminPin = '';
 
     const DEFAULT_CHART_COLORS = {
       donutVoice: ['#7B3F9B', '#34D399', '#A855F7'],
@@ -1268,11 +1325,21 @@
       return (cfg.pin || sharedUploadPin || '').trim();
     }
 
-    function saveDataToLocalStorage(payload) {
+    function getEffectiveAdminPin() {
+      const localPin = (localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || '').trim();
+      return (sharedAdminPin || localPin || '1111').trim();
+    }
+
+    function getEffectiveAdminEmail() {
+      const localEmail = (localStorage.getItem(STORAGE_KEY_ADMIN_EMAIL) || '').trim();
+      return (sharedAdminEmail || localEmail || '').trim();
+    }
+
+    function saveDataToLocalStorage(payloadObj) {
       try {
-        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payload));
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payloadObj));
       } catch (err) {
-        console.warn('localStorage save warning:', err);
+        console.warn('localStorage save failed:', err);
       }
     }
 
@@ -1324,6 +1391,8 @@
         isUploadedData: appState.isUploaded,
         rawRows: appState.rawRows,
         uploadPin: getEffectivePin(),
+        adminPin: getEffectiveAdminPin(),
+        adminEmail: getEffectiveAdminEmail(),
         textColors: getTextColors(),
         chartColors: JSON.parse(JSON.stringify(chartColors))
       };
@@ -1353,6 +1422,14 @@
         }
         if (typeof data.uploadPin === 'string') {
           sharedUploadPin = data.uploadPin.trim();
+        }
+        if (typeof data.adminPin === 'string' && data.adminPin.trim()) {
+          sharedAdminPin = data.adminPin.trim();
+          try { localStorage.setItem(STORAGE_KEY_ADMIN_PIN, sharedAdminPin); } catch (_) {}
+        }
+        if (typeof data.adminEmail === 'string') {
+          sharedAdminEmail = data.adminEmail.trim();
+          try { localStorage.setItem(STORAGE_KEY_ADMIN_EMAIL, sharedAdminEmail); } catch (_) {}
         }
         if (data.textColors && typeof data.textColors === 'object') {
           saveTextColors(data.textColors);
@@ -1445,40 +1522,128 @@
     function loadEditableTexts() {
       const saved = getSavedTexts();
       document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
-        const key = el.dataset.editId;
-        if (saved[key] !== undefined && saved[key] !== '') el.textContent = saved[key];
+        const val = saved[el.dataset.editId];
+        if (typeof val === 'string' && val.trim()) el.textContent = val;
       });
     }
 
     function toggleInlineEditMode(forceState) {
       isEditMode = typeof forceState === 'boolean' ? forceState : !isEditMode;
       document.body.classList.toggle('edit-mode-active', isEditMode);
-      const toggleBtn = document.getElementById('btnToggleInlineEdit');
-      if (toggleBtn) toggleBtn.textContent = isEditMode ? 'حفظ وإغلاق التعديل' : 'تفعيل التعديل';
-
       document.querySelectorAll('.editable-text[data-edit-id]').forEach(el => {
-        if (isEditMode) {
-          el.setAttribute('contenteditable', 'true');
-          el.setAttribute('spellcheck', 'false');
-        } else {
-          el.removeAttribute('contenteditable');
-        }
+        el.setAttribute('contenteditable', isEditMode ? 'true' : 'false');
       });
-
-      if (isEditMode) showToast('✏️ وضع تعديل العناوين مفعّل — اضغط على أي عنوان لتعديله');
-      else { saveEditableTexts(); showToast('تم حفظ التعديلات وإغلاق وضع التعديل ✓'); }
+      if (!isEditMode) saveEditableTexts();
+      const btn = document.getElementById('btnToggleInlineEdit');
+      if (btn) btn.textContent = isEditMode ? 'إيقاف وحفظ التعديل' : 'تفعيل التعديل';
+      showToast(isEditMode ? 'تم تفعيل وضع تعديل العناوين ✏️' : 'تم حفظ العناوين وإغلاق وضع التعديل ✓');
     }
 
-    function openAdminSettingsModal() {
+    function showAdminSettingsModalContent(focusNewPassword = false) {
       const cfg = getGhConfig();
       document.getElementById('ghRepoInput').value = cfg.repo || DEFAULT_GH_REPO;
       document.getElementById('ghTokenInput').value = cfg.token || '';
       document.getElementById('uploadPinInput').value = cfg.pin || sharedUploadPin || '';
+      document.getElementById('adminPinChangeInput').value = '';
+      document.getElementById('adminEmailInput').value = getEffectiveAdminEmail();
       document.getElementById('ghConfigStatus').textContent = cfg.token
         ? '🟢 متصل بالتحديث الأوتوماتيك'
         : '⚪ غير مربوط بـ Token بعد';
       document.getElementById('adminSettingsModal').classList.add('open');
+      if (focusNewPassword) {
+        setTimeout(() => document.getElementById('adminPinChangeInput').focus(), 120);
+      }
     }
+
+    function openAdminSettingsModal() {
+      document.getElementById('adminPinVerifyInput').value = '';
+      document.getElementById('adminForgotEmailInput').value = '';
+      document.getElementById('adminTempOtpNotice').classList.add('hidden');
+      document.getElementById('adminPinLoginView').classList.remove('hidden');
+      document.getElementById('adminPinForgotView').classList.add('hidden');
+      document.getElementById('adminPinPromptModal').classList.add('open');
+      setTimeout(() => document.getElementById('adminPinVerifyInput').focus(), 100);
+    }
+
+    document.getElementById('btnCancelAdminPin').addEventListener('click', () => {
+      document.getElementById('adminPinPromptModal').classList.remove('open');
+    });
+
+    document.getElementById('btnForgotAdminPin').addEventListener('click', () => {
+      document.getElementById('adminPinLoginView').classList.add('hidden');
+      document.getElementById('adminPinForgotView').classList.remove('hidden');
+      document.getElementById('adminTempOtpNotice').classList.add('hidden');
+      document.getElementById('adminForgotEmailInput').value = getEffectiveAdminEmail();
+      setTimeout(() => document.getElementById('adminForgotEmailInput').focus(), 100);
+    });
+
+    document.getElementById('btnBackToAdminLogin').addEventListener('click', () => {
+      document.getElementById('adminPinForgotView').classList.add('hidden');
+      document.getElementById('adminPinLoginView').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPinVerifyInput').focus(), 100);
+    });
+
+    document.getElementById('btnSendTempAdminPin').addEventListener('click', async () => {
+      const enteredEmail = document.getElementById('adminForgotEmailInput').value.trim().toLowerCase();
+      const registeredEmail = getEffectiveAdminEmail().toLowerCase();
+      const notice = document.getElementById('adminTempOtpNotice');
+
+      if (!enteredEmail || !enteredEmail.includes('@')) {
+        showToast('يرجى إدخال بريد إلكتروني صحيح!', true);
+        return;
+      }
+      if (registeredEmail && enteredEmail !== registeredEmail) {
+        showToast('هذا الإيميل غير مطابق للإيميل المسجّل!', true);
+        return;
+      }
+
+      tempAdminPin = String(Math.floor(1000 + Math.random() * 9000));
+
+      if (EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY) {
+        try {
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: EMAILJS_SERVICE_ID,
+              template_id: EMAILJS_TEMPLATE_ID,
+              user_id: EMAILJS_PUBLIC_KEY,
+              template_params: { to_email: enteredEmail, otp_code: tempAdminPin }
+            })
+          });
+          if (!res.ok) throw new Error('EmailJS failed');
+          notice.textContent = '✓ تم إرسال الكود المؤقت (4 أرقام) إلى بريدك الإلكتروني بنجاح.';
+          notice.classList.remove('hidden');
+          showToast('تم إرسال الكود المؤقت إلى بريدك الإلكتروني ✓');
+        } catch (err) {
+          notice.textContent = `تعذر الإرسال عبر EmailJS. الكود المؤقت للتجربة: ${tempAdminPin}`;
+          notice.classList.remove('hidden');
+        }
+      } else {
+        notice.textContent = `وضع التجربة (EmailJS غير مربوط بعد): الكود المؤقت هو ${tempAdminPin}`;
+        notice.classList.remove('hidden');
+        showToast('تم توليد كود مؤقت من 4 أرقام ✓');
+      }
+    });
+
+    document.getElementById('btnConfirmAdminPin').addEventListener('click', () => {
+      const entered = document.getElementById('adminPinVerifyInput').value.trim();
+      if (entered === getEffectiveAdminPin()) {
+        document.getElementById('adminPinPromptModal').classList.remove('open');
+        showAdminSettingsModalContent(false);
+      } else if (tempAdminPin && entered === tempAdminPin) {
+        tempAdminPin = '';
+        document.getElementById('adminPinPromptModal').classList.remove('open');
+        showAdminSettingsModalContent(true);
+        showToast('تم الدخول بالكود المؤقت — يرجى تعيين باسوورد جديد وحفظه ✓');
+      } else {
+        showToast('باسوورد الـ Admin غير صحيح!', true);
+      }
+    });
+
+    document.getElementById('adminPinVerifyInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('btnConfirmAdminPin').click();
+    });
 
     function handleLogoTripleClick() {
       weClickCount++;
@@ -1513,7 +1678,16 @@
     });
     document.getElementById('btnSaveGhConfig').addEventListener('click', () => {
       const newPin = document.getElementById('uploadPinInput').value.trim();
+      const newAdminPin = document.getElementById('adminPinChangeInput').value.trim();
+      const newAdminEmail = document.getElementById('adminEmailInput').value.trim();
       sharedUploadPin = newPin;
+      sharedAdminEmail = newAdminEmail;
+      try { localStorage.setItem(STORAGE_KEY_ADMIN_EMAIL, newAdminEmail); } catch (_) {}
+      if (newAdminPin) {
+        sharedAdminPin = newAdminPin;
+        try { localStorage.setItem(STORAGE_KEY_ADMIN_PIN, newAdminPin); } catch (_) {}
+        document.getElementById('adminPinChangeInput').value = '';
+      }
       saveGhConfig({
         repo: document.getElementById('ghRepoInput').value.trim() || DEFAULT_GH_REPO,
         token: document.getElementById('ghTokenInput').value.trim(),
@@ -1523,7 +1697,7 @@
       document.getElementById('ghConfigStatus').textContent = document.getElementById('ghTokenInput').value.trim()
         ? '🟢 تم الحفظ — التحديث الأوتوماتيك جاهز'
         : '⚪ تم الحفظ بدون Token';
-      showToast('تم حفظ إعدادات التحديث الأوتوماتيك بنجاح ✓');
+      showToast(newAdminPin ? 'تم حفظ الإعدادات وتغيير باسوورد الـ Admin بنجاح ✓' : 'تم حفظ إعدادات التحديث الأوتوماتيك بنجاح ✓');
     });
     document.getElementById('btnClearGhConfig').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY_CONFIG);
@@ -2263,6 +2437,8 @@
             isUploadedData: true,
             rawRows: parsed,
             uploadPin: getEffectivePin(),
+            adminPin: getEffectiveAdminPin(),
+            adminEmail: getEffectiveAdminEmail(),
             textColors: getTextColors(),
             chartColors: JSON.parse(JSON.stringify(chartColors))
           };
